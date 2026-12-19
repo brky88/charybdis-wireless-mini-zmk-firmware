@@ -44,7 +44,7 @@ To see all the layers check out the [full render](keymap-drawer/all_layers/all_l
 | ------------------------- | --------------------------------------  |
 | `K17 + K18` `[g + h]`     | **Caps Word** (one-shot words in CAPS) |
 | `K25 + K26` `[x + c]`     | **Left Mouse Button**                  |
-| `K25 + K28` `[x + v]`     | **Middle Mouse Button**                |
+| `K25 + K27` `[x + v]`     | **Middle Mouse Button**                |
 | `K26 + K27` `[c + v]`     | **Right Mouse Button**                 |
 | `K13 + K22`               | Toggle **MOUSE** layer                 |
 | `K38 + K39`(thumb cluster)| Layer-swap **BASE / EXTRAS**           |
