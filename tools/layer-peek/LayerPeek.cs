@@ -363,15 +363,23 @@ internal sealed class LayerPeek : Form
                 ToolStripSeparator sep1 = new ToolStripSeparator();
                 sep1.Padding = new Padding(0, 2, 0, 2);
 
+                ToolStripMenuItem scaleMenu = new ToolStripMenuItem("Scale");
+                scaleMenu.Padding = new Padding(10, 4, 14, 4);
+                ToolStripDropDownMenu scaleDropDown = (ToolStripDropDownMenu)scaleMenu.DropDown;
+                scaleDropDown.ShowImageMargin = false;
+                scaleDropDown.Padding = new Padding(0, 5, 0, 5);
+                scaleDropDown.Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
+
                 ToolStripMenuItem[] scaleItems = new ToolStripMenuItem[ScaleOptions.Length];
                 for (int i = 0; i < ScaleOptions.Length; i++)
                 {
                     int pct = ScaleOptions[i];
-                    ToolStripMenuItem item = new ToolStripMenuItem("Scale: " + pct + "%");
+                    ToolStripMenuItem item = new ToolStripMenuItem(pct + "%");
                     item.Padding = new Padding(10, 4, 14, 4);
                     item.Tag = pct;
                     item.Click += delegate { window.SetScalePercent(pct); };
                     scaleItems[i] = item;
+                    scaleDropDown.Items.Add(item);
                 }
 
                 ToolStripSeparator sep2 = new ToolStripSeparator();
@@ -383,17 +391,37 @@ internal sealed class LayerPeek : Form
 
                 menu.Items.Add(toggleItem);
                 menu.Items.Add(sep1);
-                foreach (ToolStripMenuItem item in scaleItems)
-                    menu.Items.Add(item);
+                menu.Items.Add(scaleMenu);
                 menu.Items.Add(sep2);
                 menu.Items.Add(exitItem);
-                menu.Opening += delegate
+
+                scaleDropDown.Opening += delegate
                 {
                     foreach (ToolStripMenuItem item in scaleItems)
                     {
                         int pct = (int)item.Tag;
-                        item.Text = (pct == window.scalePercent ? "●  " : "    ") + "Scale: " + pct + "%";
+                        item.Text = (pct == window.scalePercent ? "●  " : "    ") + pct + "%";
                     }
+                    bool dark = IsSystemDarkMode();
+                    ModernMenuRenderer r = new ModernMenuRenderer(dark);
+                    scaleDropDown.Renderer = r;
+                    scaleDropDown.BackColor = r.BackgroundColor;
+                    scaleDropDown.ForeColor = r.TextColor;
+                    foreach (ToolStripItem item in scaleDropDown.Items)
+                        item.ForeColor = r.TextColor;
+                    try
+                    {
+                        int darkFlag = dark ? 1 : 0;
+                        int round = DwmwcpRound;
+                        DwmSetWindowAttribute(scaleDropDown.Handle, DwmwaUseImmersiveDarkMode, ref darkFlag, sizeof(int));
+                        DwmSetWindowAttribute(scaleDropDown.Handle, DwmwaWindowCornerPreference, ref round, sizeof(int));
+                    }
+                    catch { }
+                };
+
+                menu.Opening += delegate
+                {
+                    scaleMenu.Text = "Scale (" + window.scalePercent + "%)";
                     ApplyModernMenuTheme(menu);
                 };
                 ApplyModernMenuTheme(menu);
