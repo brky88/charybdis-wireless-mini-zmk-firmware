@@ -79,6 +79,14 @@ draw_config:
       line_height_em: 1.05
       x_offset: 0
       y_offset: 2
+    - keypos: 15
+      corner: tl
+      from: "DONG TOG"
+      lines: ["DONG", "TOG"]
+      tspan_style: "font-size: 90%"
+      line_height_em: 1.05
+      x_offset: 0
+      y_offset: 2
   draw_key_sides: false
   key_side_pars:
     rel_x: 0.0
@@ -344,8 +352,8 @@ parse_config:
     "&mm_qm_ex": "? !"
     "&mm_sqt_dqt": "' \""
     "&mm_fslh_bslh": "/ \\"
-    "&mm_win_search": {t: "WIN", s: "Alt+SRCH"}
-    "&mm_clip_snip": {t: "CLIP", s: "Alt+SNIP"}
+    "&mm_win_search": "WIN Alt+SRCH"
+    "&mm_clip_snip": "CLIP Alt+SNIP"
 
     # --- Mod-Morph F-Keys (shift to activate) ---
     "&mm_f1": "1|F1"
