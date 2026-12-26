@@ -171,7 +171,8 @@ const shouldRenderCheatSheet = () => {
   return styleTheme === 'dark' && fs.existsSync(cheatSheetDataPath);
 };
 
-// Remove duplicate HRM hold legends from home-row keys (13-16, 19-22) when the HRM table is shown.
+// Remove duplicate HRM hold legends from home-row keys (13-16, 19-22) if present in stacked.svg.
+// (config-stacked.yaml sets type: hrm so make_stacked.py emits tap letters only; this is a safety net.)
 const stripHomeRowHoldLegends = (svg) => {
   const hrmKeyPositions = [13, 14, 15, 16, 19, 20, 21, 22];
   let out = svg;

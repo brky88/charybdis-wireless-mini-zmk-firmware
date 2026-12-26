@@ -12,21 +12,21 @@
     {
       "id": "1",
       "name": "NUM",
-      "color": "#d79921",
+      "color": "#fabd2f",
       "trigger": "Hold Backspace thumb (K38)",
       "purpose": "Numbers and F-keys"
     },
     {
       "id": "2",
       "name": "NAV",
-      "color": "#d65d0e",
+      "color": "#fe8019",
       "trigger": "Hold Space thumb (K40)",
       "purpose": "Navigation, pointer, TMUX"
     },
     {
       "id": "3",
       "name": "SYM",
-      "color": "#98971a",
+      "color": "#b8bb26",
       "trigger": "Hold middle left thumb (K37)",
       "purpose": "Symbols and punctuation"
     },
@@ -40,7 +40,7 @@
     {
       "id": "5",
       "name": "EXTRAS",
-      "color": "#458588",
+      "color": "#83a598",
       "trigger": "Hold Backspace + Enter (K38 + K39)",
       "purpose": "Shortcuts, BT, media, Prospector"
     },
