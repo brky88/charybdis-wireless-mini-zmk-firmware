@@ -88,6 +88,9 @@
       flex-direction: column;
       gap: 8px;
     }
+    #practiceView .mode-groups {
+      min-height: 110px;
+    }
     .mode-group {
       display: flex;
       flex-wrap: wrap;
@@ -199,6 +202,7 @@
     .ch { color: var(--muted); padding: 0 1px; border-radius: 3px; }
     .ch.done { color: var(--ok); }
     .ch.err { color: var(--bad); background: rgba(251, 73, 52, 0.18); text-decoration: underline; }
+    .ch.fixed { color: var(--num); background: rgba(250, 189, 47, 0.14); text-decoration: underline; }
     .ch.cur {
       color: var(--key-bg);
       background: var(--cur-color, var(--text));
@@ -251,36 +255,82 @@
     .half {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
     }
     .row {
       display: grid;
-      grid-template-columns: repeat(6, 48px);
-      gap: 5px;
+      grid-template-columns: repeat(6, 62px);
+      gap: 6px;
     }
     .thumbs {
       display: flex;
-      gap: 5px;
-      margin-top: 4px;
+      gap: 6px;
+      margin-top: 28px;
     }
-    .thumbs.left { justify-content: flex-end; padding-right: 12px; }
-    .thumbs.right { justify-content: flex-start; padding-left: 12px; }
+    /* Charybdis columnar vertical stagger */
+    #halfLeft .row .key:nth-child(1), #hmLeft .row .key:nth-child(1) { transform: translateY(26px); }
+    #halfLeft .row .key:nth-child(2), #hmLeft .row .key:nth-child(2) { transform: translateY(26px); }
+    #halfLeft .row .key:nth-child(3), #hmLeft .row .key:nth-child(3) { transform: translateY(5px); }
+    #halfLeft .row .key:nth-child(4), #hmLeft .row .key:nth-child(4) { transform: translateY(0px); }
+    #halfLeft .row .key:nth-child(5), #hmLeft .row .key:nth-child(5) { transform: translateY(5px); }
+    #halfLeft .row .key:nth-child(6), #hmLeft .row .key:nth-child(6) { transform: translateY(8px); }
+
+    #halfRight .row .key:nth-child(1), #hmRight .row .key:nth-child(1) { transform: translateY(8px); }
+    #halfRight .row .key:nth-child(2), #hmRight .row .key:nth-child(2) { transform: translateY(5px); }
+    #halfRight .row .key:nth-child(3), #hmRight .row .key:nth-child(3) { transform: translateY(0px); }
+    #halfRight .row .key:nth-child(4), #hmRight .row .key:nth-child(4) { transform: translateY(5px); }
+    #halfRight .row .key:nth-child(5), #hmRight .row .key:nth-child(5) { transform: translateY(26px); }
+    #halfRight .row .key:nth-child(6), #hmRight .row .key:nth-child(6) { transform: translateY(26px); }
+
+    /* Keep heatmap hover zoom relative to column stagger */
+    #hmLeft .row .key:nth-child(1):hover, #hmRight .row .key:nth-child(6):hover { transform: translateY(26px) scale(1.06); }
+    #hmLeft .row .key:nth-child(2):hover, #hmRight .row .key:nth-child(5):hover { transform: translateY(26px) scale(1.06); }
+    #hmLeft .row .key:nth-child(3):hover, #hmRight .row .key:nth-child(4):hover { transform: translateY(5px) scale(1.06); }
+    #hmLeft .row .key:nth-child(4):hover, #hmRight .row .key:nth-child(3):hover { transform: translateY(0px) scale(1.06); }
+    #hmLeft .row .key:nth-child(5):hover, #hmRight .row .key:nth-child(2):hover { transform: translateY(5px) scale(1.06); }
+    #hmLeft .row .key:nth-child(6):hover, #hmRight .row .key:nth-child(1):hover { transform: translateY(8px) scale(1.06); }
+    .thumbs.left { justify-content: flex-end; padding-right: 0; margin-right: -46px; }
+    .thumbs.right { justify-content: flex-start; padding-left: 0; margin-left: -46px; }
+    .kb-halves {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 124px;
+    }
 
     .key {
-      height: 40px;
+      height: 50px;
       background: var(--key-bg);
       border: 1px solid var(--surface-2);
-      border-radius: 5px;
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 11px;
+      font-size: 13px;
       color: var(--muted);
       text-align: center;
       padding: 2px;
       transition: border-color 0.08s, background 0.08s, color 0.08s;
     }
-    .key.thumb { width: 64px; font-size: 10px; }
+    .key.thumb { width: 82px; font-size: 11px; }
+    .key.home {
+      background: #252321;
+      border-color: #4b4541;
+      color: #c8baa0;
+    }
+    .key.homing { position: relative; }
+    .key.homing::after {
+      content: "";
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 12px;
+      height: 2px;
+      border-radius: 1px;
+      background: currentColor;
+      opacity: 0.45;
+    }
     .key.hl-layer {
       border-width: 2px;
       border-color: var(--hl, var(--num));
@@ -330,17 +380,47 @@
       align-items: center;
     }
     .weak-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 8px 16px;
     }
-    .weak-chip {
+    .weak-row {
+      display: grid;
+      grid-template-columns: 44px 1fr 64px;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+    }
+    .weak-key {
       background: var(--key-bg);
-      border: 1px solid var(--bad);
+      border: 1px solid var(--border);
       color: var(--text);
       border-radius: 4px;
-      padding: 2px 7px;
+      padding: 2px 4px;
+      text-align: center;
+      font-weight: 700;
       font-size: 11px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .weak-bar-track {
+      height: 10px;
+      background: var(--key-bg);
+      border: 1px solid var(--surface-2);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .weak-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      background: var(--bad);
+      opacity: 0.45;
+    }
+    .weak-cnt {
+      text-align: right;
+      color: var(--muted);
+      font-weight: 700;
     }
     .empty { color: var(--muted); }
     .done-banner {
@@ -423,7 +503,7 @@
     }
     #historyChart {
       width: 100%;
-      height: 150px;
+      height: 300px;
       display: block;
     }
     .stats-view {
@@ -448,7 +528,28 @@
       line-height: 1.1;
       transition: transform 0.1s;
     }
-    .hm-key:hover { transform: scale(1.06); z-index: 2; }
+    .hm-key:hover { transform: scale(1.06); z-index: 10; }
+    .hm-tip {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1d2021;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 10px;
+      line-height: 1.45;
+      color: var(--text);
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      z-index: 20;
+      font-weight: 400;
+    }
+    .hm-key:hover .hm-tip { display: block; }
+    .hm-tip b { font-weight: 700; }
     .hm-sub {
       font-size: 8px;
       opacity: 0.9;
@@ -478,8 +579,11 @@
     }
     .cmp-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 10px;
+    }
+    #globalKpis {
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
     }
     .cmp-card {
       background: var(--surface);
@@ -546,22 +650,31 @@
     <header>
       <div class="brand">
         <h1>Charybdis 3×6 Trainer</h1>
-        <select id="deviceSelect" title="Input keyboard profile" style="font-family:var(--mono);font-size:11px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:3px 8px;cursor:pointer;">
-          <option value="charybdis">Input: Charybdis</option>
-          <option value="qwerty">Input: Standard QWERTY (Benchmark)</option>
-        </select>
       </div>
       <div class="controls">
         <button id="toggleStatsView">Global Stats</button>
         <button id="exportStats" title="Export all stats to JSON backup">Export</button>
         <button id="importStats" title="Import stats from JSON backup">Import</button>
         <input type="file" id="importFile" accept=".json,application/json" style="display:none" />
-        <button id="toggleGuide">Guide: ON</button>
-        <button id="newDrill">New Drill (Tab)</button>
         <button id="resetCategory">Reset Category</button>
         <button id="resetStats">Reset All</button>
       </div>
     </header>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:-6px;">
+      <select id="deviceSelect" title="Input keyboard profile" style="font-family:var(--mono);font-size:11px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:4px 8px;cursor:pointer;">
+        <option value="charybdis">Input: Charybdis</option>
+        <option value="qwerty">Input: Standard QWERTY (Benchmark)</option>
+      </select>
+      <div id="practiceTools" style="display:flex;gap:8px;align-items:center;">
+        <button id="toggleEngine" title="Strict: stop on error | Flow: advance on error, backspace to correct">Mode: Strict</button>
+        <button id="toggleGuide">Guide: ON</button>
+        <button id="newDrill">New Drill (Tab)</button>
+      </div>
+      <div id="statsTools" style="display:none;gap:8px;align-items:center;">
+        <button id="statsTabCompare" style="--accent:var(--num)">Compare</button>
+        <span id="statsModesAll" style="display:flex;gap:8px;"></span>
+      </div>
+    </div>
     <div id="storageWarn" style="display:none;background:rgba(251,73,52,0.16);border:1px solid var(--bad);border-radius:6px;padding:8px 12px;font-size:12px;color:var(--text);">
       Warning: browser storage is unavailable on this <code>file://</code> URL — stats will reset on reload. Use <b>Export</b> to save backups, or open via GitHub Pages / localhost for persistent storage.
     </div>
@@ -570,15 +683,21 @@
 
     <div class="mode-groups">
       <div class="mode-group">
-        <span class="mode-group-label">Layers</span>
-        <div class="modes" id="modesLayer"></div>
+        <span class="mode-group-label">Category</span>
+        <div class="modes" id="practiceGroups"></div>
       </div>
       <div class="mode-group">
-        <span class="mode-group-label">Practical</span>
-        <div class="modes" id="modesPractical"></div>
+        <span class="mode-group-label" id="practiceSubLabel">Typing</span>
+        <div class="modes" id="practiceGroupModes"></div>
       </div>
       <div class="mode-group" id="typingSubRow" style="display:none">
-        <span class="mode-group-label">Text Mode</span>
+        <span class="mode-group-label">Length</span>
+        <div class="modes" id="drillLenBtns">
+          <button class="dl-btn" data-len="1">Short</button>
+          <button class="dl-btn" data-len="2">Medium</button>
+          <button class="dl-btn" data-len="3">Long</button>
+        </div>
+        <span class="mode-group-label" style="margin-left:14px;">Text Mode</span>
         <div class="modes" id="modesTypingSub"></div>
       </div>
     </div>
@@ -623,13 +742,9 @@
       </div>
     </div>
 
-    <div class="footer-grid">
+    <div class="footer-grid" style="grid-template-columns:1fr;">
       <div class="panel">
-        <h3>Per-layer accuracy (saved)</h3>
-        <div class="breakdown" id="layerBreakdown"></div>
-      </div>
-      <div class="panel">
-        <h3>Weakest keys / actions (saved)</h3>
+        <h3 id="weakTitle">Weakest keys / actions (saved)</h3>
         <div class="weak-list" id="weakList"><span class="empty">No misses yet.</span></div>
       </div>
     </div>
@@ -638,23 +753,12 @@
     <div id="statsView" class="stats-view">
       <div class="mode-groups">
         <div class="mode-group">
-          <span class="mode-group-label">View</span>
-          <div class="modes">
-            <button id="statsTabSingle" class="active" style="--accent:var(--extras)">Active Input</button>
-            <button id="statsTabCompare" style="--accent:var(--num)">Compare Inputs</button>
-          </div>
+          <span class="mode-group-label">Category</span>
+          <div class="modes" id="statsGroups"></div>
         </div>
         <div class="mode-group">
-          <span class="mode-group-label">Filter</span>
-          <div class="modes" id="statsModesAll"></div>
-        </div>
-        <div class="mode-group">
-          <span class="mode-group-label">Layers</span>
-          <div class="modes" id="statsModesLayer"></div>
-        </div>
-        <div class="mode-group">
-          <span class="mode-group-label">Practical</span>
-          <div class="modes" id="statsModesPractical"></div>
+          <span class="mode-group-label" id="statsSubLabel">Typing</span>
+          <div class="modes" id="statsGroupModes"></div>
         </div>
       </div>
 
@@ -662,13 +766,25 @@
       <div class="stats" id="globalKpis"></div>
 
       <div class="kb-wrap">
-        <div class="hint-bar">
+        <div class="hint-bar" style="flex-direction:column;align-items:stretch;gap:8px;">
           <span id="hmTitle">Keymap Speed &amp; Error Hotspots — All Modes</span>
-          <div class="hm-legend">
-            <span><span class="hm-swatch" style="background:var(--ok)"></span>Fast / clean</span>
-            <span><span class="hm-swatch" style="background:var(--num)"></span>Medium</span>
-            <span><span class="hm-swatch" style="background:var(--bad)"></span>Slow / errors</span>
-            <span><span class="hm-swatch" style="background:var(--key-bg)"></span>No data</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <span id="hmTargetBtns" style="display:flex;gap:4px;align-items:center;">
+              <span style="font-size:10px;text-transform:uppercase;letter-spacing:0.06em;margin-right:2px;">Target WPM:</span>
+              <button class="ht-btn" data-wpm="40" style="padding:2px 6px;font-size:10px;">40</button>
+              <button class="ht-btn" data-wpm="60" style="padding:2px 6px;font-size:10px;">60</button>
+              <button class="ht-btn" data-wpm="80" style="padding:2px 6px;font-size:10px;">80</button>
+              <button class="ht-btn" data-wpm="100" style="padding:2px 6px;font-size:10px;">100</button>
+              <button class="ht-btn" data-wpm="120" style="padding:2px 6px;font-size:10px;">120</button>
+              <button class="ht-btn" data-wpm="140" style="padding:2px 6px;font-size:10px;">140</button>
+              <button class="ht-btn" data-wpm="160" style="padding:2px 6px;font-size:10px;">160</button>
+            </span>
+            <div class="hm-legend">
+              <span><span class="hm-swatch" style="background:var(--ok)"></span>At target</span>
+              <span><span class="hm-swatch" style="background:var(--num)"></span>Near</span>
+              <span><span class="hm-swatch" style="background:var(--bad)"></span>Below / errors</span>
+              <span><span class="hm-swatch" style="background:var(--key-bg)"></span>No data</span>
+            </div>
           </div>
         </div>
         <div class="kb-halves">
@@ -680,6 +796,10 @@
       <div class="history-panel">
         <h3>Category Breakdown</h3>
         <div class="history-scroll" id="categorySummary"></div>
+      </div>
+      <div class="history-panel">
+        <h3>Personal Bests (PBs)</h3>
+        <div class="history-scroll" id="pbSummary"></div>
       </div>
       </div>
 
@@ -696,19 +816,44 @@
           <div class="cmp-bars" id="compareBars"></div>
         </div>
         <div class="history-panel">
-          <h3>Side-by-Side Comparison Table</h3>
+          <div class="chart-legend" style="margin-bottom:8px;">
+            <span style="font-weight:700;color:var(--text);">Side-by-Side Comparison Table</span>
+            <div class="items">
+              <span><span class="chart-dot" style="background:var(--num)"></span>Charybdis</span>
+              <span>/</span>
+              <span><span class="chart-dot" style="background:var(--extras)"></span>Standard QWERTY</span>
+            </div>
+          </div>
           <div class="history-scroll" id="compareTable"></div>
+        </div>
+        <div class="history-panel">
+          <div class="chart-legend" style="margin-bottom:8px;">
+            <span style="font-weight:700;color:var(--text);">Personal Bests (PBs) — Comparison</span>
+            <div class="items">
+              <span><span class="chart-dot" style="background:var(--num)"></span>Charybdis</span>
+              <span>/</span>
+              <span><span class="chart-dot" style="background:var(--extras)"></span>Standard QWERTY</span>
+            </div>
+          </div>
+          <div class="history-scroll" id="pbCompareSummary"></div>
         </div>
       </div>
       <div class="history-panel">
         <h3 id="historyTitle">Recent attempts</h3>
-        <div class="chart-wrap" id="chartWrap" style="display:none">
+        <div class="chart-wrap" id="chartWrap" style="display:none;position:relative;">
+          <div id="chartTip" class="hm-tip" style="position:absolute;bottom:auto;left:0;top:0;transform:translate(-50%, calc(-100% - 10px));z-index:30;"></div>
           <div class="chart-legend">
             <div class="items" id="chartLegendItems">
               <span><span class="chart-dot" style="background:var(--num)"></span>WPM</span>
               <span><span class="chart-dot" style="background:var(--bad)"></span>Errors</span>
             </div>
-            <span id="chartRange">Oldest → Newest</span>
+            <span id="chartRange" style="display:flex;gap:4px;align-items:center;">
+              <button class="cr-btn" data-range="10" style="padding:2px 7px;font-size:10px;">10</button>
+              <button class="cr-btn" data-range="20" style="padding:2px 7px;font-size:10px;">20</button>
+              <button class="cr-btn" data-range="50" style="padding:2px 7px;font-size:10px;">50</button>
+              <button class="cr-btn" data-range="100" style="padding:2px 7px;font-size:10px;">100</button>
+              <button class="cr-btn" data-range="all" style="padding:2px 7px;font-size:10px;">Lifetime</button>
+            </span>
           </div>
           <svg id="historyChart" viewBox="0 0 800 150" preserveAspectRatio="none"></svg>
         </div>
@@ -788,6 +933,18 @@
   };
 
   const MODES = [
+    // Typing modes
+    { id:"text_lc",   group:"typing",    label:"Lowercase",      color:LAYER_COLORS.BASE,   type:"text" },
+    { id:"text_caps", group:"typing",    label:"Capitals",       color:LAYER_COLORS.SCROLL, type:"text" },
+    { id:"text_full", group:"typing",    label:"Full",           color:LAYER_COLORS.NAV,    type:"text" },
+    { id:"password",  group:"typing",    label:"Password",       color:LAYER_COLORS.COMBO,  type:"text" },
+
+    // Function modes
+    { id:"calc",      group:"functions", label:"Calculator",     color:LAYER_COLORS.NUM,    type:"text" },
+    { id:"code_py",   group:"functions", label:"Python",         color:LAYER_COLORS.SYM,    type:"text" },
+    { id:"code_web",  group:"functions", label:"HTML + CSS",     color:LAYER_COLORS.EXTRAS, type:"text" },
+    { id:"code_cpp",  group:"functions", label:"C++",            color:LAYER_COLORS.SLOW,   type:"text" },
+
     // 7 layer-specific modes
     { id:"sym",       group:"layer",     label:"SYM Layer",      color:LAYER_COLORS.SYM,    type:"text" },
     { id:"num",       group:"layer",     label:"NUM Layer",      color:LAYER_COLORS.NUM,    type:"text" },
@@ -795,15 +952,7 @@
     { id:"nav",       group:"layer",     label:"NAV Arrows",     color:LAYER_COLORS.NAV,    type:"keys" },
     { id:"combo",     group:"layer",     label:"Combos & Click", color:LAYER_COLORS.COMBO,  type:"action" },
     { id:"hrm",       group:"layer",     label:"Home-Row Mods",  color:LAYER_COLORS.HRM,    type:"keys" },
-    { id:"macros",    group:"layer",     label:"Macros & Code",  color:LAYER_COLORS.EXTRAS, type:"text" },
-
-    // Practical typing modes
-    { id:"calc",      group:"practical", label:"Calculator",     color:LAYER_COLORS.NUM,    type:"text" },
-    { id:"code_py",   group:"practical", label:"Python",         color:LAYER_COLORS.SYM,    type:"text" },
-    { id:"code_web",  group:"practical", label:"HTML + CSS",     color:LAYER_COLORS.EXTRAS, type:"text" },
-    { id:"code_cpp",  group:"practical", label:"C++",            color:LAYER_COLORS.SLOW,   type:"text" },
-    { id:"text_lc",   group:"practical", label:"Typing (lc)",    color:LAYER_COLORS.BASE,   type:"text" },
-    { id:"text_caps", group:"practical", label:"Typing (Caps)",  color:LAYER_COLORS.SCROLL, type:"text" }
+    { id:"macros",    group:"layer",     label:"Macros & Code",  color:LAYER_COLORS.EXTRAS, type:"text" }
   ];
 
   const TEXT_DRILLS = {
@@ -957,19 +1106,34 @@
   }
   loadDeviceRefs();
 
-  let mode = persisted.mode && MODES.some(m => m.id === persisted.mode) ? persisted.mode : "sym";
-  let statsFilter = "all";
+  const MODE_GROUPS = [
+    { id:"typing",    label:"Typing",    color:LAYER_COLORS.BASE },
+    { id:"functions", label:"Functions", color:LAYER_COLORS.EXTRAS },
+    { id:"layer",     label:"Layers",    color:LAYER_COLORS.NUM }
+  ];
+  let mode = persisted.mode && MODES.some(m => m.id === persisted.mode) ? persisted.mode : "text_lc";
+  let activeGroup = (MODES.find(m => m.id === mode) || MODES[0]).group;
+  let activeStatsGroup = "typing";
+  let selectedStatsModes = new Set([MODES[0].id]); // default to first category
   let statsSubView = "single";
   let showingStats = false;
   let typingSub = persisted.typingSub || "real";
+  let typingEngine = persisted.typingEngine === "flow" ? "flow" : "strict";
+  let drillLen = persisted.drillLen || 2;
+  let chartRange = persisted.chartRange || "50";
+  let hmTargetWpm = persisted.hmTargetWpm || 60;
+  let chartSeries = persisted.chartSeries || { wpm: true, max10: true, errs: true, acc: true };
   let showGuide = persisted.showGuide !== undefined ? persisted.showGuide : true;
   let promptText = "";
   let idx = 0;
   let errors = new Set();
+  let fixedSet = new Set();
+  let wrongAt = {};
   let totalHits = 0;
   let totalMiss = 0;
   let streak = 0;
   let drillBestStreak = 0;
+  let drillMisses = {};
   let startTime = 0;
   let elapsedMs = 0;
   let timerHandle = null;
@@ -996,7 +1160,7 @@
       devices[device].layerStats = savedLayerStats;
     }
     try {
-      const payload = JSON.stringify({ devices, device, mode, typingSub, showGuide });
+      const payload = JSON.stringify({ devices, device, mode, typingSub, typingEngine, drillLen, chartRange, hmTargetWpm, chartSeries, showGuide });
       localStorage.setItem(STORAGE_KEY, payload);
       storageOk = true;
     } catch {
@@ -1042,29 +1206,53 @@
 
   function renderGlobalStats() {
     const allWrap = $("statsModesAll");
-    const layerWrap = $("statsModesLayer");
-    const pracWrap = $("statsModesPractical");
+    const grpWrap = $("statsGroups");
+    const subWrap = $("statsGroupModes");
     allWrap.innerHTML = "";
-    layerWrap.innerHTML = "";
-    pracWrap.innerHTML = "";
+    grpWrap.innerHTML = "";
+    subWrap.innerHTML = "";
 
     const allBtn = document.createElement("button");
-    allBtn.textContent = "All Modes";
+    const isAll = selectedStatsModes.size === MODES.length;
+    allBtn.textContent = isAll ? "First Only" : "Select All";
     allBtn.style.setProperty("--accent", LAYER_COLORS.BASE);
-    if (statsFilter === "all") allBtn.classList.add("active");
-    allBtn.onclick = () => { statsFilter = "all"; renderGlobalStats(); };
+    if (isAll) allBtn.classList.add("active");
+    allBtn.onclick = () => {
+      if (isAll) selectedStatsModes = new Set([MODES[0].id]);
+      else selectedStatsModes = new Set(MODES.map(m => m.id));
+      renderGlobalStats();
+    };
     allWrap.appendChild(allBtn);
 
-    MODES.forEach(m => {
+    MODE_GROUPS.forEach(g => {
+      const gb = document.createElement("button");
+      const cnt = MODES.filter(m => m.group === g.id && selectedStatsModes.has(m.id)).length;
+      gb.textContent = cnt > 0 ? `${g.label} (${cnt})` : g.label;
+      gb.style.setProperty("--accent", g.color);
+      if (activeStatsGroup === g.id) gb.classList.add("active");
+      gb.onclick = () => { activeStatsGroup = g.id; renderGlobalStats(); };
+      grpWrap.appendChild(gb);
+    });
+
+    const grpMeta = MODE_GROUPS.find(g => g.id === activeStatsGroup) || MODE_GROUPS[0];
+    $("statsSubLabel").textContent = grpMeta.label;
+    MODES.filter(m => m.group === activeStatsGroup).forEach(m => {
       const b = document.createElement("button");
       b.textContent = m.label;
       b.style.setProperty("--accent", m.color);
-      if (statsFilter === m.id) b.classList.add("active");
-      b.onclick = () => { statsFilter = m.id; renderGlobalStats(); };
-      (m.group === "practical" ? pracWrap : layerWrap).appendChild(b);
+      if (selectedStatsModes.has(m.id)) b.classList.add("active");
+      b.onclick = () => {
+        if (selectedStatsModes.has(m.id)) {
+          if (selectedStatsModes.size > 1) selectedStatsModes.delete(m.id);
+        } else {
+          selectedStatsModes.add(m.id);
+        }
+        renderGlobalStats();
+      };
+      subWrap.appendChild(b);
     });
 
-    const targetModes = statsFilter === "all" ? MODES.map(m => m.id) : [statsFilter];
+    const targetModes = Array.from(selectedStatsModes);
     const rows = targetModes.flatMap(id => (historyMap[id] || []).map(r => ({ ...r, _mode: id })));
     const attempts = rows.length;
     const avgWpm = attempts ? Math.round(rows.reduce((s, r) => s + (r.wpm || 0), 0) / attempts) : 0;
@@ -1104,8 +1292,13 @@
       });
     });
 
-    const fLabel = statsFilter === "all" ? "All Modes" : (MODES.find(m => m.id === statsFilter)?.label || statsFilter);
-    $("hmTitle").textContent = `Keymap Speed & Error Hotspots — ${fLabel} (${deviceLabel()})`;
+    const fLabel = selectedStatsModes.size === MODES.length
+      ? "All Modes"
+      : (selectedStatsModes.size === 1
+          ? (MODES.find(m => selectedStatsModes.has(m.id))?.label || "1 Mode")
+          : `${selectedStatsModes.size} Categories`);
+    const targetMs = Math.round(12000 / hmTargetWpm);
+    $("hmTitle").textContent = `Keymap Speed & Error Hotspots — ${fLabel} (${deviceLabel()} · ≤${targetMs}ms for ${hmTargetWpm} WPM)`;
 
     const hmLeft = $("hmLeft");
     const hmRight = $("hmRight");
@@ -1119,25 +1312,22 @@
       const label = BASE_LABELS[pos];
       if (!st || (st.ok + st.miss === 0)) {
         el.innerHTML = `<span>${label}</span>`;
-        el.title = `${label} (K${pos}): no data yet`;
         return el;
       }
       const total = st.ok + st.miss;
       const errRate = st.miss / total;
+      const accPct = Math.round((1 - errRate) * 100);
       const avgMs = st.timed ? Math.round(st.totalMs / st.timed) : null;
-      // Score 0 (bad/slow/errors) -> 1 (fast/clean)
-      const speedScore = avgMs == null ? 0.5 : Math.max(0, Math.min(1, 1 - (avgMs - 110) / 380));
-      const accScore = Math.max(0, Math.min(1, 1 - errRate * 3));
-      const score = speedScore * 0.6 + accScore * 0.4;
+      // Score relative to target WPM (targetMs = 12000 / hmTargetWpm)
+      const speedRatio = avgMs == null ? 1.0 : avgMs / targetMs;
       let bg = "rgba(250, 189, 47, 0.30)", border = "#fabd2f";
-      if (score >= 0.68) { bg = "rgba(184, 187, 38, 0.32)"; border = "#b8bb26"; }
-      else if (score < 0.38) { bg = "rgba(251, 73, 52, 0.36)"; border = "#fb4934"; }
+      if (speedRatio <= 1.02 && errRate <= 0.04) { bg = "rgba(184, 187, 38, 0.32)"; border = "#b8bb26"; }
+      else if (speedRatio > 1.35 || errRate > 0.12) { bg = "rgba(251, 73, 52, 0.36)"; border = "#fb4934"; }
       el.style.background = bg;
       el.style.borderColor = border;
       el.style.color = "#ebdbb2";
-      const sub = avgMs != null ? `${avgMs}ms` : `${Math.round((1 - errRate) * 100)}%`;
-      el.innerHTML = `<span>${label}</span><span class="hm-sub">${sub}</span>`;
-      el.title = `${label} (K${pos}): ${avgMs != null ? avgMs + " ms avg" : "n/a"} · ${Math.round((1 - errRate) * 100)}% acc · ${st.ok} ok / ${st.miss} miss`;
+      const sub = avgMs != null ? `${avgMs}ms` : `${accPct}%`;
+      el.innerHTML = `<span>${label}</span><span class="hm-sub">${sub}</span><div class="hm-tip"><b style="color:#4db8ff">${accPct}%</b> acc · <b style="color:var(--ok)">${st.ok}</b> hits · <b style="color:var(--bad)">${st.miss}</b> miss</div>`;
       return el;
     };
 
@@ -1158,7 +1348,7 @@
 
     // Category summary table with QWERTY benchmark comparison
     const qHist = (devices.qwerty && devices.qwerty.historyMap) || {};
-    const tRows = MODES.map(m => {
+    const tRows = MODES.filter(m => targetModes.includes(m.id)).map(m => {
       const mRows = historyMap[m.id] || [];
       const bRows = qHist[m.id] || [];
       const benchAvg = bRows.length ? Math.round(bRows.reduce((s, r) => s + (r.wpm || 0), 0) / bRows.length) : null;
@@ -1184,6 +1374,36 @@
     }).join("");
     $("categorySummary").innerHTML = `<table class="history-table"><thead><tr><th>Category</th><th>Runs</th><th>Avg WPM</th><th>Max (10c)</th><th>Best Streak</th><th>Avg Acc</th><th>Errors</th><th>Time</th><th>vs QWERTY</th></tr></thead><tbody>${tRows}</tbody></table>`;
 
+    // Personal Bests table (active input)
+    const pbCalc = rows => {
+      if (!rows.length) return null;
+      const swRows = rows.filter(r => r.switchMs != null);
+      return {
+        wpm: Math.max(...rows.map(r => r.wpm || 0)),
+        max10: Math.max(...rows.map(r => r.maxWpm10 || 0)),
+        streak: Math.max(...rows.map(r => r.bestStreak || 0)),
+        acc: Math.max(...rows.map(r => r.acc || 0)),
+        errs: Math.min(...rows.map(r => r.errs != null ? r.errs : 0)),
+        timeMs: Math.min(...rows.map(r => r.timeMs || Infinity)),
+        sw: swRows.length ? Math.min(...swRows.map(r => r.switchMs)) : null
+      };
+    };
+    const pbRowsHtml = MODES.filter(m => targetModes.includes(m.id)).map(m => {
+      const p = pbCalc(historyMap[m.id] || []);
+      if (!p) return `<tr><td style="color:${m.color}">${m.label}</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>`;
+      return `<tr>
+        <td style="color:${m.color};font-weight:700">${m.label}</td>
+        <td style="color:var(--num);font-weight:700">${p.wpm}</td>
+        <td style="color:var(--slow);font-weight:700">${p.max10}</td>
+        <td style="color:var(--ok);font-weight:700">${p.streak}</td>
+        <td style="color:#4db8ff;font-weight:700">${p.acc}%</td>
+        <td style="color:var(--bad);font-weight:700">${p.errs}</td>
+        <td>${isFinite(p.timeMs) ? formatTime(p.timeMs) : "—"}</td>
+        <td style="color:var(--nav)">${p.sw != null ? p.sw + " ms" : "—"}</td>
+      </tr>`;
+    }).join("");
+    $("pbSummary").innerHTML = `<table class="history-table"><thead><tr><th>Category</th><th>Best WPM</th><th>Best 10c</th><th>Best Streak</th><th>Best Acc</th><th>Min Err</th><th>Fastest</th><th>Best Switch</th></tr></thead><tbody>${pbRowsHtml}</tbody></table>`;
+
     renderHistory();
     renderCompareStats(targetModes);
   }
@@ -1206,8 +1426,8 @@
 
   function renderCompareStats(targetModes) {
     const isCmp = statsSubView === "compare";
-    $("statsTabSingle").classList.toggle("active", !isCmp);
     $("statsTabCompare").classList.toggle("active", isCmp);
+    $("statsTabCompare").textContent = isCmp ? "Compare: ON" : "Compare";
     $("statsSinglePanel").style.display = isCmp ? "none" : "flex";
     $("statsComparePanel").style.display = isCmp ? "flex" : "none";
     if (!isCmp) return;
@@ -1250,7 +1470,7 @@
     ].join("");
 
     // Paired horizontal bar chart
-    const barModes = MODES.filter(m => (cHist[m.id] || []).length || (qHist[m.id] || []).length);
+    const barModes = MODES.filter(m => targetModes.includes(m.id) && ((cHist[m.id] || []).length || (qHist[m.id] || []).length));
     const barWrap = $("compareBars");
     if (!barModes.length) {
       barWrap.innerHTML = `<span class="empty">Complete drills on Charybdis and Standard QWERTY to see comparisons.</span>`;
@@ -1275,23 +1495,61 @@
       }).join("");
     }
 
-    // Side-by-side table
-    const rowsHtml = MODES.map(m => {
+    // Side-by-side table (merged Charybdis / QWERTY cells with color coding)
+    const pair = (cVal, qVal, hasC, hasQ) => {
+      const c = hasC ? `<span style="color:var(--num);font-weight:700">${cVal}</span>` : `<span style="color:var(--muted)">—</span>`;
+      const q = hasQ ? `<span style="color:var(--extras);font-weight:700">${qVal}</span>` : `<span style="color:var(--muted)">—</span>`;
+      return `${c}<span style="color:var(--muted)">/</span>${q}`;
+    };
+    const rowsHtml = MODES.filter(m => targetModes.includes(m.id)).map(m => {
       const cm = summarizeRows(cHist[m.id] || []);
       const qm = summarizeRows(qHist[m.id] || []);
       const pct = fmtPct(cm.avgWpm, qm.avgWpm);
       return `<tr>
         <td style="color:${m.color};font-weight:700">${m.label}</td>
-        <td style="color:var(--num)">${cm.runs ? cm.avgWpm : "—"}</td>
-        <td>${cm.runs ? cm.max10 : "—"}</td>
-        <td>${cm.runs ? cm.avgAcc + "%" : "—"}</td>
-        <td style="color:var(--extras)">${qm.runs ? qm.avgWpm : "—"}</td>
-        <td>${qm.runs ? qm.max10 : "—"}</td>
-        <td>${qm.runs ? qm.avgAcc + "%" : "—"}</td>
+        <td>${pair(cm.avgWpm, qm.avgWpm, cm.runs > 0, qm.runs > 0)}</td>
+        <td>${pair(cm.max10, qm.max10, cm.runs > 0, qm.runs > 0)}</td>
+        <td>${pair(cm.bestStreak, qm.bestStreak, cm.runs > 0, qm.runs > 0)}</td>
+        <td>${pair(cm.avgAcc + "%", qm.avgAcc + "%", cm.runs > 0, qm.runs > 0)}</td>
         <td>${pct}</td>
       </tr>`;
     }).join("");
-    $("compareTable").innerHTML = `<table class="history-table"><thead><tr><th>Category</th><th>Ch Avg</th><th>Ch 10c</th><th>Ch Acc</th><th>QW Avg</th><th>QW 10c</th><th>QW Acc</th><th>Ratio</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+    $("compareTable").innerHTML = `<table class="history-table"><thead><tr><th>Category</th><th>Avg WPM</th><th>Max (10c)</th><th>Best Streak</th><th>Avg Acc</th><th>Ratio</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+
+    // Personal Bests comparison table
+    const pbPair = (cV, qV, cOk, qOk) => {
+      const c = cOk ? `<span style="color:var(--num);font-weight:700">${cV}</span>` : `<span style="color:var(--muted)">—</span>`;
+      const q = qOk ? `<span style="color:var(--extras);font-weight:700">${qV}</span>` : `<span style="color:var(--muted)">—</span>`;
+      return `${c}<span style="color:var(--muted)">/</span>${q}`;
+    };
+    const pbOf = rows => {
+      if (!rows.length) return null;
+      const swRows = rows.filter(r => r.switchMs != null);
+      return {
+        wpm: Math.max(...rows.map(r => r.wpm || 0)),
+        max10: Math.max(...rows.map(r => r.maxWpm10 || 0)),
+        streak: Math.max(...rows.map(r => r.bestStreak || 0)),
+        acc: Math.max(...rows.map(r => r.acc || 0)),
+        errs: Math.min(...rows.map(r => r.errs != null ? r.errs : 0)),
+        timeMs: Math.min(...rows.map(r => r.timeMs || Infinity)),
+        sw: swRows.length ? Math.min(...swRows.map(r => r.switchMs)) : null
+      };
+    };
+    const pbCmpRows = MODES.filter(m => targetModes.includes(m.id)).map(m => {
+      const c = pbOf(cHist[m.id] || []);
+      const q = pbOf(qHist[m.id] || []);
+      return `<tr>
+        <td style="color:${m.color};font-weight:700">${m.label}</td>
+        <td>${pbPair(c?.wpm, q?.wpm, !!c, !!q)}</td>
+        <td>${pbPair(c?.max10, q?.max10, !!c, !!q)}</td>
+        <td>${pbPair(c?.streak, q?.streak, !!c, !!q)}</td>
+        <td>${pbPair(c ? c.acc + "%" : "", q ? q.acc + "%" : "", !!c, !!q)}</td>
+        <td>${pbPair(c?.errs, q?.errs, !!c, !!q)}</td>
+        <td>${pbPair(c && isFinite(c.timeMs) ? formatTime(c.timeMs) : "", q && isFinite(q.timeMs) ? formatTime(q.timeMs) : "", !!(c && isFinite(c.timeMs)), !!(q && isFinite(q.timeMs)))}</td>
+        <td>${pbPair(c?.sw != null ? c.sw + "ms" : "", q?.sw != null ? q.sw + "ms" : "", c?.sw != null, q?.sw != null)}</td>
+      </tr>`;
+    }).join("");
+    $("pbCompareSummary").innerHTML = `<table class="history-table"><thead><tr><th>Category</th><th>Best WPM</th><th>Best 10c</th><th>Best Streak</th><th>Best Acc</th><th>Min Err</th><th>Fastest</th><th>Best Switch</th></tr></thead><tbody>${pbCmpRows}</tbody></table>`;
   }
 
   function formatTime(ms) {
@@ -1318,130 +1576,286 @@
     }, 100);
   }
 
+  function buildSeriesLegend(isCompare) {
+    const mkBtn = (key, label, swatchStyle) => {
+      const on = !!chartSeries[key];
+      return `<button class="cs-toggle" data-series="${key}" style="padding:2px 7px;font-size:10px;border-color:${on ? "var(--border)" : "var(--surface-2)"};opacity:${on ? "1" : "0.4"};background:${on ? "var(--surface)" : "transparent"};"><span class="chart-dot" style="${swatchStyle}"></span>${label}</button>`;
+    };
+    const items = $("chartLegendItems");
+    if (isCompare) {
+      items.innerHTML =
+        mkBtn("wpm", "WPM (Ch/QW)", "background:linear-gradient(90deg,#fabd2f 50%,#83a598 50%)") +
+        mkBtn("max10", "Max 10c", "background:linear-gradient(90deg,#b98be8 50%,#d3869b 50%)") +
+        mkBtn("acc", "Acc %", "background:linear-gradient(90deg,#4db8ff 50%,#9ad6ff 50%)") +
+        mkBtn("errs", "Errors", "background:rgba(251,73,52,0.55);border-radius:2px");
+    } else {
+      items.innerHTML =
+        mkBtn("wpm", "WPM", "background:#fabd2f") +
+        mkBtn("max10", "Max 10c", "background:#b98be8") +
+        mkBtn("acc", "Acc %", "background:#4db8ff") +
+        mkBtn("errs", "Errors", "background:rgba(251,73,52,0.55);border-radius:2px");
+    }
+    items.querySelectorAll(".cs-toggle").forEach(btn => {
+      btn.onclick = () => {
+        const k = btn.dataset.series;
+        chartSeries[k] = !chartSeries[k];
+        save();
+        renderHistory();
+      };
+    });
+  }
+
   function renderChart(rows) {
     const chartWrap = $("chartWrap");
     const svg = $("historyChart");
+    buildSeriesLegend(false);
     if (!rows.length) {
       chartWrap.style.display = "none";
       svg.innerHTML = "";
       return;
     }
     chartWrap.style.display = "block";
-    // Plot chronologically oldest -> newest
-    const data = rows.slice().reverse();
-    const W = 800, H = 150;
-    const padL = 34, padR = 34, padT = 12, padB = 22;
+    const sliced = chartRange === "all" ? rows : rows.slice(0, Number(chartRange));
+    const data = sliced.slice().reverse();
+    const W = 800, H = 330;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const padL = 34, padR = 54, padT = 12, padB = 22;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
-    const maxWpm = Math.max(20, Math.ceil(Math.max(...data.map(r => r.wpm || 0)) / 10) * 10);
-    const maxErr = Math.max(5, Math.ceil(Math.max(...data.map(r => r.errs || 0)) / 5) * 5);
+    const maxWpmVal = Math.max(
+      ...data.map(r => Math.max(chartSeries.wpm ? (r.wpm || 0) : 0, chartSeries.max10 ? (r.maxWpm10 || 0) : 0)),
+      20
+    );
+    const maxWpm = Math.max(20, Math.ceil(maxWpmVal / 10) * 10);
+    const maxErr = 10;
     const xAt = i => data.length === 1 ? padL + plotW / 2 : padL + (i / (data.length - 1)) * plotW;
     const yWpm = v => padT + plotH - (Math.min(v, maxWpm) / maxWpm) * plotH;
-    const yErr = v => padT + plotH - (Math.min(v, maxErr) / maxErr) * plotH;
+    const yErr = v => padT + plotH - (Math.min(Math.max(v, 0), maxErr) / maxErr) * plotH;
+    const yAcc = v => padT + plotH - (Math.min(Math.max(v, 0), 100) / 100) * plotH;
+    const barW = Math.max(3, Math.min(18, (plotW / Math.max(data.length, 1)) * 0.55));
 
     let out = "";
-    // Horizontal grid + left (WPM) & right (Errors) axis labels
-    for (let g = 0; g <= 4; g++) {
-      const y = padT + (g / 4) * plotH;
-      const wVal = Math.round(maxWpm * (1 - g / 4));
-      const eVal = Math.round(maxErr * (1 - g / 4));
+    for (let g = 0; g <= 5; g++) {
+      const y = padT + (g / 5) * plotH;
+      const wVal = Math.round(maxWpm * (1 - g / 5));
+      const aVal = Math.round(100 * (1 - g / 5));
+      const eVal = Math.round(10 * (1 - g / 5));
       out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#3c3836" stroke-width="1"/>`;
       out += `<text x="${padL - 6}" y="${y + 3}" text-anchor="end" font-size="9" fill="#fabd2f">${wVal}</text>`;
-      out += `<text x="${W - padR + 6}" y="${y + 3}" text-anchor="start" font-size="9" fill="#fb4934">${eVal}</text>`;
+      out += `<text x="${W - padR + 6}" y="${y + 3}" text-anchor="start" font-size="9" fill="#4db8ff">${aVal}</text>`;
+      out += `<text x="${W - padR + 28}" y="${y + 3}" text-anchor="start" font-size="9" fill="#fb4934">${eVal}</text>`;
+    }
+
+    // Errors vertical bars (behind lines)
+    if (chartSeries.errs) {
+      data.forEach((r, i) => {
+        const errCount = r.errs != null ? r.errs : 0;
+        if (errCount <= 0) return;
+        const x = xAt(i) - barW / 2;
+        const y = yErr(errCount);
+        const h = Math.max(1, padT + plotH - y);
+        const tip = `#${i + 1}: ${errCount} err · ${r.acc}% acc · ${r.wpm} WPM`;
+        out += `<rect class="chart-pt" data-tip="${tip.replace(/"/g, "&quot;")}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="rgba(251,73,52,0.28)" stroke="rgba(251,73,52,0.5)" stroke-width="0.6"></rect>`;
+      });
     }
 
     if (data.length > 1) {
-      const wPts = data.map((r, i) => `${xAt(i).toFixed(1)},${yWpm(r.wpm || 0).toFixed(1)}`).join(" ");
-      const ePts = data.map((r, i) => `${xAt(i).toFixed(1)},${yErr(r.errs || 0).toFixed(1)}`).join(" ");
-      out += `<polyline fill="none" stroke="#fabd2f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${wPts}"/>`;
-      out += `<polyline fill="none" stroke="#fb4934" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${ePts}"/>`;
+      if (chartSeries.max10) {
+        const mPts = data.map((r, i) => `${xAt(i).toFixed(1)},${yWpm(r.maxWpm10 || 0).toFixed(1)}`).join(" ");
+        out += `<polyline fill="none" stroke="#b98be8" stroke-width="1.8" stroke-dasharray="3 2" stroke-linejoin="round" stroke-linecap="round" points="${mPts}"/>`;
+      }
+      if (chartSeries.wpm) {
+        const wPts = data.map((r, i) => `${xAt(i).toFixed(1)},${yWpm(r.wpm || 0).toFixed(1)}`).join(" ");
+        out += `<polyline fill="none" stroke="#fabd2f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${wPts}"/>`;
+      }
+      if (chartSeries.acc) {
+        const aPts = data.map((r, i) => `${xAt(i).toFixed(1)},${yAcc(r.acc || 0).toFixed(1)}`).join(" ");
+        out += `<polyline fill="none" stroke="#4db8ff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" points="${aPts}"/>`;
+      }
     }
+
+    const pbWpm = Math.max(...data.map(r => r.wpm || 0));
+    const pbMax10 = Math.max(...data.map(r => r.maxWpm10 || 0));
+    const pbAcc = Math.max(...data.map(r => r.acc || 0));
 
     data.forEach((r, i) => {
       const x = xAt(i).toFixed(1);
-      const wy = yWpm(r.wpm || 0).toFixed(1);
-      const ey = yErr(r.errs || 0).toFixed(1);
       const errCount = r.errs != null ? r.errs : 0;
-      const tip = `#${i + 1}: ${r.wpm} WPM · ${errCount} err · ${r.acc}% · ${formatTime(r.timeMs)}`;
-      out += `<circle cx="${x}" cy="${wy}" r="3.2" fill="#fabd2f"><title>${tip}</title></circle>`;
-      out += `<circle cx="${x}" cy="${ey}" r="3.2" fill="#fb4934"><title>${tip}</title></circle>`;
-      if (data.length <= 12 || i === 0 || i === data.length - 1 || i % Math.ceil(data.length / 8) === 0) {
+      const tip = `#${i + 1}: ${r.wpm} WPM${r.wpm === pbWpm ? " ★PB" : ""} · ${r.maxWpm10 || 0} (10c)${(r.maxWpm10 || 0) === pbMax10 && pbMax10 > 0 ? " ★PB" : ""} · ${errCount} err · ${r.acc}%${r.acc === pbAcc ? " ★PB" : ""} · ${formatTime(r.timeMs)}`;
+      if (chartSeries.max10) {
+        const isPb = (r.maxWpm10 || 0) === pbMax10 && pbMax10 > 0;
+        out += isPb
+          ? `<circle class="chart-pt" data-tip="${tip.replace(/"/g, "&quot;")}" cx="${x}" cy="${yWpm(r.maxWpm10 || 0).toFixed(1)}" r="5.5" fill="#b98be8" stroke="#1d2021" stroke-width="1.6"></circle>`
+          : `<circle class="chart-pt" data-tip="${tip.replace(/"/g, "&quot;")}" cx="${x}" cy="${yWpm(r.maxWpm10 || 0).toFixed(1)}" r="2.6" fill="#b98be8"></circle>`;
+      }
+      if (chartSeries.wpm) {
+        const isPb = (r.wpm || 0) === pbWpm && pbWpm > 0;
+        out += isPb
+          ? `<circle class="chart-pt" data-tip="${tip.replace(/"/g, "&quot;")}" cx="${x}" cy="${yWpm(r.wpm || 0).toFixed(1)}" r="6" fill="#fabd2f" stroke="#1d2021" stroke-width="1.8"></circle>`
+          : `<circle class="chart-pt" data-tip="${tip.replace(/"/g, "&quot;")}" cx="${x}" cy="${yWpm(r.wpm || 0).toFixed(1)}" r="3.1" fill="#fabd2f"></circle>`;
+      }
+      if (chartSeries.acc) {
+        const isPb = (r.acc || 0) === pbAcc && pbAcc > 0;
+        out += isPb
+          ? `<circle class="chart-pt" data-tip="${tip.replace(/"/g, "&quot;")}" cx="${x}" cy="${yAcc(r.acc || 0).toFixed(1)}" r="5.5" fill="#4db8ff" stroke="#1d2021" stroke-width="1.6"></circle>`
+          : `<circle class="chart-pt" data-tip="${tip.replace(/"/g, "&quot;")}" cx="${x}" cy="${yAcc(r.acc || 0).toFixed(1)}" r="2.6" fill="#4db8ff"></circle>`;
+      }
+      if (data.length <= 14 || i === 0 || i === data.length - 1 || i % Math.ceil(data.length / 8) === 0) {
         out += `<text x="${x}" y="${H - 6}" text-anchor="middle" font-size="9" fill="#a89984">#${i + 1}</text>`;
       }
     });
 
     svg.innerHTML = out;
+    bindChartTips(svg);
+  }
+
+  function bindChartTips(svg) {
+    const tipEl = $("chartTip");
+    const wrap = $("chartWrap");
+    if (!tipEl || !wrap) return;
+    tipEl.style.display = "none";
+    svg.querySelectorAll(".chart-pt").forEach(pt => {
+      pt.style.cursor = "pointer";
+      pt.addEventListener("mouseenter", () => {
+        const txt = pt.dataset.tip || "";
+        tipEl.textContent = txt;
+        tipEl.style.display = "block";
+        const wRect = wrap.getBoundingClientRect();
+        const pRect = pt.getBoundingClientRect();
+        tipEl.style.left = Math.max(70, Math.min(wRect.width - 70, pRect.left - wRect.left + pRect.width / 2)) + "px";
+        tipEl.style.top = Math.max(36, pRect.top - wRect.top) + "px";
+      });
+      pt.addEventListener("mouseleave", () => {
+        tipEl.style.display = "none";
+      });
+    });
   }
 
   function renderCompareChart(cRows, qRows) {
     const chartWrap = $("chartWrap");
     const svg = $("historyChart");
-    $("chartLegendItems").innerHTML =
-      `<span><span class="chart-dot" style="background:#fabd2f"></span>Ch WPM</span>` +
-      `<span><span class="chart-dot" style="background:#fb4934"></span>Ch Err</span>` +
-      `<span><span class="chart-dot" style="background:#83a598"></span>QW WPM</span>` +
-      `<span><span class="chart-dot" style="background:#fe8019"></span>QW Err</span>`;
+    buildSeriesLegend(true);
     if (!cRows.length && !qRows.length) {
       chartWrap.style.display = "none";
       svg.innerHTML = "";
       return;
     }
     chartWrap.style.display = "block";
-    const cData = cRows.slice().sort((a, b) => a.ts - b.ts);
-    const qData = qRows.slice().sort((a, b) => a.ts - b.ts);
-    const maxLen = Math.max(cData.length, qData.length, 1);
-    const W = 800, H = 150;
-    const padL = 34, padR = 34, padT = 12, padB = 22;
+    const limit = chartRange === "all" ? null : Number(chartRange);
+    const cData = (limit ? cRows.slice().sort((a, b) => b.ts - a.ts).slice(0, limit) : cRows.slice()).sort((a, b) => a.ts - b.ts);
+    const qData = (limit ? qRows.slice().sort((a, b) => b.ts - a.ts).slice(0, limit) : qRows.slice()).sort((a, b) => a.ts - b.ts);
+    const primaryData = device === "qwerty" ? qData : cData;
+    const primaryPrefix = device === "qwerty" ? "QW" : "Ch";
+    const axisLen = Math.max(primaryData.length, Math.max(cData.length, qData.length, 1));
+    const W = 800, H = 330;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const padL = 34, padR = 54, padT = 12, padB = 22;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
     const all = cData.concat(qData);
-    const maxWpm = Math.max(20, Math.ceil(Math.max(...all.map(r => r.wpm || 0)) / 10) * 10);
-    const maxErr = Math.max(5, Math.ceil(Math.max(...all.map(r => r.errs || 0)) / 5) * 5);
-    const xAt = i => maxLen === 1 ? padL + plotW / 2 : padL + (i / (maxLen - 1)) * plotW;
+    const maxWpmVal = Math.max(
+      ...all.map(r => Math.max(chartSeries.wpm ? (r.wpm || 0) : 0, chartSeries.max10 ? (r.maxWpm10 || 0) : 0)),
+      20
+    );
+    const maxWpm = Math.max(20, Math.ceil(maxWpmVal / 10) * 10);
+    const maxErr = 10;
+    // Scale each series across the full horizontal range so start/finish align regardless of run count
+    const xScaled = (i, len) => len <= 1 ? padL + plotW / 2 : padL + (i / (len - 1)) * plotW;
     const yWpm = v => padT + plotH - (Math.min(v, maxWpm) / maxWpm) * plotH;
-    const yErr = v => padT + plotH - (Math.min(v, maxErr) / maxErr) * plotH;
+    const yErr = v => padT + plotH - (Math.min(Math.max(v, 0), maxErr) / maxErr) * plotH;
+    const yAcc = v => padT + plotH - (Math.min(Math.max(v, 0), 100) / 100) * plotH;
+    const barW = Math.max(2, Math.min(9, (plotW / Math.max(axisLen, 1)) * 0.28));
 
     let out = "";
-    for (let g = 0; g <= 4; g++) {
-      const y = padT + (g / 4) * plotH;
-      const wVal = Math.round(maxWpm * (1 - g / 4));
-      const eVal = Math.round(maxErr * (1 - g / 4));
+    for (let g = 0; g <= 5; g++) {
+      const y = padT + (g / 5) * plotH;
+      const wVal = Math.round(maxWpm * (1 - g / 5));
+      const aVal = Math.round(100 * (1 - g / 5));
+      const eVal = Math.round(10 * (1 - g / 5));
       out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#3c3836" stroke-width="1"/>`;
       out += `<text x="${padL - 6}" y="${y + 3}" text-anchor="end" font-size="9" fill="#fabd2f">${wVal}</text>`;
-      out += `<text x="${W - padR + 6}" y="${y + 3}" text-anchor="start" font-size="9" fill="#fb4934">${eVal}</text>`;
+      out += `<text x="${W - padR + 6}" y="${y + 3}" text-anchor="start" font-size="9" fill="#4db8ff">${aVal}</text>`;
+      out += `<text x="${W - padR + 28}" y="${y + 3}" text-anchor="start" font-size="9" fill="#fb4934">${eVal}</text>`;
     }
 
-    const drawSeries = (data, wColor, eColor, dash = "") => {
+    if (chartSeries.errs) {
+      cData.forEach((r, i) => {
+        const errCount = r.errs != null ? r.errs : 0;
+        if (errCount <= 0) return;
+        const y = yErr(errCount);
+        out += `<rect class="chart-pt" data-tip="Charybdis #${i + 1}: ${errCount} err" x="${(xScaled(i, cData.length) - barW - 0.5).toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, padT + plotH - y).toFixed(1)}" rx="1" fill="rgba(251,73,52,0.28)"></rect>`;
+      });
+      qData.forEach((r, i) => {
+        const errCount = r.errs != null ? r.errs : 0;
+        if (errCount <= 0) return;
+        const y = yErr(errCount);
+        out += `<rect class="chart-pt" data-tip="QWERTY #${i + 1}: ${errCount} err" x="${(xScaled(i, qData.length) + 0.5).toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, padT + plotH - y).toFixed(1)}" rx="1" fill="rgba(254,128,25,0.28)"></rect>`;
+      });
+    }
+
+    const drawSeries = (data, wColor, mColor, aColor, dash = "") => {
       if (data.length > 1) {
-        const wPts = data.map((r, i) => `${xAt(i).toFixed(1)},${yWpm(r.wpm || 0).toFixed(1)}`).join(" ");
-        const ePts = data.map((r, i) => `${xAt(i).toFixed(1)},${yErr(r.errs || 0).toFixed(1)}`).join(" ");
-        out += `<polyline fill="none" stroke="${wColor}" stroke-width="2" ${dash} stroke-linejoin="round" stroke-linecap="round" points="${wPts}"/>`;
-        out += `<polyline fill="none" stroke="${eColor}" stroke-width="1.8" ${dash} stroke-linejoin="round" stroke-linecap="round" points="${ePts}"/>`;
+        if (chartSeries.max10) {
+          const mPts = data.map((r, i) => `${xScaled(i, data.length).toFixed(1)},${yWpm(r.maxWpm10 || 0).toFixed(1)}`).join(" ");
+          out += `<polyline fill="none" stroke="${mColor}" stroke-width="1.5" stroke-dasharray="2 2" stroke-linejoin="round" stroke-linecap="round" points="${mPts}"/>`;
+        }
+        if (chartSeries.wpm) {
+          const wPts = data.map((r, i) => `${xScaled(i, data.length).toFixed(1)},${yWpm(r.wpm || 0).toFixed(1)}`).join(" ");
+          out += `<polyline fill="none" stroke="${wColor}" stroke-width="2" ${dash} stroke-linejoin="round" stroke-linecap="round" points="${wPts}"/>`;
+        }
+        if (chartSeries.acc) {
+          const aPts = data.map((r, i) => `${xScaled(i, data.length).toFixed(1)},${yAcc(r.acc || 0).toFixed(1)}`).join(" ");
+          out += `<polyline fill="none" stroke="${aColor}" stroke-width="1.6" ${dash} stroke-linejoin="round" stroke-linecap="round" points="${aPts}"/>`;
+        }
       }
+      const pbW = data.length ? Math.max(...data.map(r => r.wpm || 0)) : 0;
+      const pbM = data.length ? Math.max(...data.map(r => r.maxWpm10 || 0)) : 0;
+      const pbA = data.length ? Math.max(...data.map(r => r.acc || 0)) : 0;
       data.forEach((r, i) => {
-        const x = xAt(i).toFixed(1);
-        const wy = yWpm(r.wpm || 0).toFixed(1);
-        const ey = yErr(r.errs || 0).toFixed(1);
-        const tip = `${r._dev} #${i + 1}: ${r.wpm} WPM · ${r.errs || 0} err · ${r.acc}% · ${formatTime(r.timeMs)}`;
-        out += `<circle cx="${x}" cy="${wy}" r="3" fill="${wColor}"><title>${tip}</title></circle>`;
-        out += `<circle cx="${x}" cy="${ey}" r="2.8" fill="${eColor}"><title>${tip}</title></circle>`;
+        const x = xScaled(i, data.length).toFixed(1);
+        const tip = `${r._dev} #${i + 1}: ${r.wpm} WPM${r.wpm === pbW ? " ★PB" : ""} · ${r.maxWpm10 || 0} (10c)${(r.maxWpm10 || 0) === pbM && pbM > 0 ? " ★PB" : ""} · ${r.errs || 0} err · ${r.acc}%${r.acc === pbA ? " ★PB" : ""}`;
+        if (chartSeries.max10) {
+          const isPb = (r.maxWpm10 || 0) === pbM && pbM > 0;
+          out += isPb
+            ? `<circle class="chart-pt" data-tip="${tip.replace(/"/g, "&quot;")}" cx="${x}" cy="${yWpm(r.maxWpm10 || 0).toFixed(1)}" r="5" fill="${mColor}" stroke="#1d2021" stroke-width="1.5"></circle>`
+            : `<circle class="chart-pt" data-tip="${tip.replace(/"/g, "&quot;")}" cx="${x}" cy="${yWpm(r.maxWpm10 || 0).toFixed(1)}" r="2.2" fill="${mColor}"></circle>`;
+        }
+        if (chartSeries.wpm) {
+          const isPb = (r.wpm || 0) === pbW && pbW > 0;
+          out += isPb
+            ? `<circle class="chart-pt" data-tip="${tip.replace(/"/g, "&quot;")}" cx="${x}" cy="${yWpm(r.wpm || 0).toFixed(1)}" r="5.5" fill="${wColor}" stroke="#1d2021" stroke-width="1.6"></circle>`
+            : `<circle class="chart-pt" data-tip="${tip.replace(/"/g, "&quot;")}" cx="${x}" cy="${yWpm(r.wpm || 0).toFixed(1)}" r="2.8" fill="${wColor}"></circle>`;
+        }
+        if (chartSeries.acc) {
+          const isPb = (r.acc || 0) === pbA && pbA > 0;
+          out += isPb
+            ? `<circle class="chart-pt" data-tip="${tip.replace(/"/g, "&quot;")}" cx="${x}" cy="${yAcc(r.acc || 0).toFixed(1)}" r="5" fill="${aColor}" stroke="#1d2021" stroke-width="1.5"></circle>`
+            : `<circle class="chart-pt" data-tip="${tip.replace(/"/g, "&quot;")}" cx="${x}" cy="${yAcc(r.acc || 0).toFixed(1)}" r="2.3" fill="${aColor}"></circle>`;
+        }
       });
     };
 
-    drawSeries(cData, "#fabd2f", "#fb4934");
-    drawSeries(qData, "#83a598", "#fe8019", 'stroke-dasharray="4 3"');
+    drawSeries(cData, "#fabd2f", "#b98be8", "#4db8ff");
+    drawSeries(qData, "#83a598", "#d3869b", "#9ad6ff", 'stroke-dasharray="4 3"');
 
-    for (let i = 0; i < maxLen; i++) {
-      if (maxLen <= 12 || i === 0 || i === maxLen - 1 || i % Math.ceil(maxLen / 8) === 0) {
-        out += `<text x="${xAt(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9" fill="#a89984">#${i + 1}</text>`;
+    // X-axis ticks follow the selected active input
+    const tickLen = primaryData.length || axisLen;
+    for (let i = 0; i < tickLen; i++) {
+      if (tickLen <= 14 || i === 0 || i === tickLen - 1 || i % Math.ceil(tickLen / 8) === 0) {
+        out += `<text x="${xScaled(i, tickLen).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9" fill="#a89984">${primaryPrefix} #${i + 1}</text>`;
       }
     }
     svg.innerHTML = out;
+    bindChartTips(svg);
   }
 
   function renderHistory() {
-    const fLabel = statsFilter === "all" ? "All Modes" : (MODES.find(m => m.id === statsFilter)?.label || statsFilter);
-    const targetModes = statsFilter === "all" ? MODES.map(m => m.id) : [statsFilter];
+    const fLabel = selectedStatsModes.size === MODES.length
+      ? "All Modes"
+      : (selectedStatsModes.size === 1
+          ? (MODES.find(m => selectedStatsModes.has(m.id))?.label || "1 Mode")
+          : `${selectedStatsModes.size} Categories`);
+    const targetModes = Array.from(selectedStatsModes);
     const wrap = $("historyList");
 
     if (showingStats && statsSubView === "compare") {
@@ -1463,15 +1877,13 @@
         const mLabel = MODES.find(m => m.id === r._mode)?.label || r._mode;
         const sw = r.switchMs != null ? `${r.switchMs} ms` : "—";
         const errs = r.errs != null ? r.errs : "—";
-        return `<tr><td>${when}</td><td style="color:${devCol};font-weight:700">${r._dev}</td><td>${mLabel}</td><td><b style="color:${devCol}">${r.wpm}</b></td><td>${r.maxWpm10 != null ? r.maxWpm10 : "—"}</td><td style="color:var(--ok)">${r.bestStreak != null ? r.bestStreak : "—"}</td><td>${r.acc}%</td><td style="color:var(--bad)">${errs}</td><td>${formatTime(r.timeMs)}</td><td>${sw}</td></tr>`;
+        const engTag = r.engine === "flow" ? `<span style="color:var(--num);font-size:9px;margin-left:5px;">F</span>` : (r.engine === "strict" ? `<span style="color:var(--muted);font-size:9px;margin-left:5px;">S</span>` : "");
+        return `<tr><td>${when}${engTag}</td><td style="color:${devCol};font-weight:700">${r._dev}</td><td>${mLabel}</td><td><b style="color:${devCol}">${r.wpm}</b></td><td>${r.maxWpm10 != null ? r.maxWpm10 : "—"}</td><td style="color:var(--ok)">${r.bestStreak != null ? r.bestStreak : "—"}</td><td>${r.acc}%</td><td style="color:var(--bad)">${errs}</td><td>${formatTime(r.timeMs)}</td><td>${sw}</td></tr>`;
       }).join("");
       wrap.innerHTML = `<table class="history-table"><thead><tr><th>When</th><th>Input</th><th>Category</th><th>WPM</th><th>Max(10c)</th><th>Streak</th><th>Acc</th><th>Errors</th><th>Time</th><th>Switch Avg</th></tr></thead><tbody>${body}</tbody></table>`;
       return;
     }
 
-    $("chartLegendItems").innerHTML =
-      `<span><span class="chart-dot" style="background:var(--num)"></span>WPM</span>` +
-      `<span><span class="chart-dot" style="background:var(--bad)"></span>Errors</span>`;
     $("historyTitle").textContent = `Recent attempts — ${fLabel} (${deviceLabel()}, most recent first)`;
     const rows = targetModes
       .flatMap(id => (historyMap[id] || []).map(r => ({ ...r, _mode: id })))
@@ -1487,7 +1899,8 @@
       const mLabel = MODES.find(m => m.id === r._mode)?.label || r._mode;
       const sw = r.switchMs != null ? `${r.switchMs} ms` : "—";
       const errs = r.errs != null ? r.errs : "—";
-      return `<tr><td>${when}</td><td>${mLabel}</td><td><b style="color:var(--num)">${r.wpm}</b></td><td style="color:var(--num)">${r.maxWpm10 != null ? r.maxWpm10 : "—"}</td><td style="color:var(--ok)">${r.bestStreak != null ? r.bestStreak : "—"}</td><td>${r.acc}%</td><td style="color:var(--bad)">${errs}</td><td>${formatTime(r.timeMs)}</td><td>${sw}</td></tr>`;
+      const engTag = r.engine === "flow" ? `<span style="color:var(--num);font-size:9px;margin-left:5px;">F</span>` : (r.engine === "strict" ? `<span style="color:var(--muted);font-size:9px;margin-left:5px;">S</span>` : "");
+      return `<tr><td>${when}${engTag}</td><td>${mLabel}</td><td><b style="color:var(--num)">${r.wpm}</b></td><td style="color:var(--num)">${r.maxWpm10 != null ? r.maxWpm10 : "—"}</td><td style="color:var(--ok)">${r.bestStreak != null ? r.bestStreak : "—"}</td><td>${r.acc}%</td><td style="color:var(--bad)">${errs}</td><td>${formatTime(r.timeMs)}</td><td>${sw}</td></tr>`;
     }).join("");
     wrap.innerHTML = `<table class="history-table"><thead><tr><th>When</th><th>Category</th><th>WPM</th><th>Max(10c)</th><th>Streak</th><th>Acc</th><th>Errors</th><th>Time</th><th>Switch Avg</th></tr></thead><tbody>${body}</tbody></table>`;
   }
@@ -1501,13 +1914,23 @@
 
   function recordWeak(label) {
     weakMap[label] = (weakMap[label] || 0) + 1;
+    drillMisses[label] = (drillMisses[label] || 0) + 1;
+    if (devices[device]) {
+      if (!devices[device].weakByMode) devices[device].weakByMode = {};
+      if (!devices[device].weakByMode[mode]) devices[device].weakByMode[mode] = {};
+      devices[device].weakByMode[mode][label] = (devices[device].weakByMode[mode][label] || 0) + 1;
+    }
     save();
   }
+
+  const HOME_KEYS = new Set([13,14,15,16,19,20,21,22]);
+  const HOMING_KEYS = new Set([16,19]);
 
   function buildKeyboard() {
     const mk = (id, cls="") => {
       const el = document.createElement("div");
-      el.className = "key " + cls;
+      const homeCls = (HOME_KEYS.has(id) ? " home" : "") + (HOMING_KEYS.has(id) ? " homing" : "");
+      el.className = "key " + cls + homeCls;
       el.dataset.k = id;
       el.textContent = BASE_LABELS[id] || "";
       return el;
@@ -1532,30 +1955,62 @@
     right.appendChild(rt);
   }
 
+  const LAYER_LABELS = {
+    NUM: {
+      6:"+", 7:"7", 8:"8", 9:"9", 10:"%",
+      15:"LSHFT", 16:"BS", 18:"-", 19:"4", 20:"5", 21:"6", 22:"*",
+      30:"=", 31:"1", 32:"2", 33:"3", 34:".", 35:"/",
+      38:"NUM", 39:"0", 40:"SPC"
+    },
+    SYM: {
+      1:"~", 2:"$", 3:"^", 6:"&", 7:"+", 8:"[", 9:"]", 10:"%", 11:"\\",
+      13:"_", 14:"<", 15:">", 16:"BS", 18:"`", 19:"-", 20:"(", 21:")", 22:"*", 23:"|",
+      25:"~/", 27:"#", 30:"```", 31:"=", 32:"{", 33:"}", 34:"@", 35:"/",
+      37:"SYM"
+    },
+    NAV: {
+      13:"LGUI", 14:"LALT", 15:"LSHFT", 16:"LCTRL",
+      19:"←", 20:"↓", 21:"↑", 22:"→",
+      31:"HOME", 32:"PGDN", 33:"PGUP", 34:"END",
+      40:"NAV"
+    }
+  };
+
   function clearHighlights() {
-    document.querySelectorAll(".key").forEach(el => {
+    document.querySelectorAll(".key[data-k]").forEach(el => {
       el.classList.remove("hl-key", "hl-layer");
       el.style.removeProperty("--hl");
+      const k = Number(el.dataset.k);
+      el.textContent = BASE_LABELS[k] || "";
     });
   }
 
   function highlightKeys(keys, layer, layerThumbs) {
     clearHighlights();
     const col = LAYER_COLORS[layer] || LAYER_COLORS.BASE;
+    const lMap = LAYER_LABELS[layer] || {};
     const holds = Array.isArray(layerThumbs)
       ? layerThumbs
       : (layerThumbs !== undefined && layerThumbs !== null ? [layerThumbs] : []);
     holds.forEach(k => {
       const th = document.querySelector(`.key[data-k="${k}"]`);
-      if (th) { th.classList.add("hl-layer"); th.style.setProperty("--hl", col); }
+      if (th) {
+        th.classList.add("hl-layer");
+        th.style.setProperty("--hl", col);
+        if (lMap[k]) th.textContent = lMap[k];
+      }
     });
     (keys || []).forEach(k => {
       const el = document.querySelector(`.key[data-k="${k}"]`);
-      if (el) { el.classList.add("hl-key"); el.style.setProperty("--hl", col); }
+      if (el) {
+        el.classList.add("hl-key");
+        el.style.setProperty("--hl", col);
+        if (lMap[k]) el.textContent = lMap[k];
+      }
     });
     $("guideLegend").innerHTML = layer
       ? `<span class="pill" style="background:${col}">${layer}</span>` +
-        (holds.length ? `Hold ${holds.map(k => BASE_LABELS[k]).join(" + ")}` : "Direct / Chord")
+        (holds.length ? `Hold ${holds.map(k => lMap[k] || BASE_LABELS[k]).join(" + ")}` : "Direct / Chord")
       : "";
   }
 
@@ -1580,21 +2035,47 @@
   }
 
   function renderModes() {
-    const layerWrap = $("modesLayer");
-    const pracWrap = $("modesPractical");
-    layerWrap.innerHTML = "";
-    pracWrap.innerHTML = "";
-    MODES.forEach(m => {
+    const grpWrap = $("practiceGroups");
+    const modeWrap = $("practiceGroupModes");
+    grpWrap.innerHTML = "";
+    modeWrap.innerHTML = "";
+
+    MODE_GROUPS.forEach(g => {
+      const gb = document.createElement("button");
+      gb.textContent = g.label;
+      gb.style.setProperty("--accent", g.color);
+      if (activeGroup === g.id) gb.classList.add("active");
+      gb.onclick = () => {
+        activeGroup = g.id;
+        const firstInGroup = MODES.find(m => m.group === g.id);
+        if (firstInGroup && (MODES.find(m => m.id === mode)?.group !== g.id)) {
+          mode = firstInGroup.id;
+          save();
+          renderModes();
+          startDrill();
+        } else {
+          renderModes();
+        }
+      };
+      grpWrap.appendChild(gb);
+    });
+
+    const grpMeta = MODE_GROUPS.find(g => g.id === activeGroup) || MODE_GROUPS[0];
+    $("practiceSubLabel").textContent = grpMeta.label;
+    MODES.filter(m => m.group === activeGroup).forEach(m => {
       const b = document.createElement("button");
       b.textContent = m.label;
       b.style.setProperty("--accent", m.color);
       if (m.id === mode) b.classList.add("active");
       b.onclick = () => { mode = m.id; save(); renderModes(); startDrill(); };
-      (m.group === "practical" ? pracWrap : layerWrap).appendChild(b);
+      modeWrap.appendChild(b);
     });
 
     const isTyping = mode === "text_lc" || mode === "text_caps";
-    $("typingSubRow").style.display = isTyping ? "flex" : "none";
+    const hasLen = isTyping || mode === "text_full";
+    $("typingSubRow").style.display = hasLen ? "flex" : "none";
+    $("modesTypingSub").style.display = isTyping ? "flex" : "none";
+    $("modesTypingSub").previousElementSibling.style.display = isTyping ? "" : "none";
     const subWrap = $("modesTypingSub");
     subWrap.innerHTML = "";
     if (isTyping) {
@@ -1614,6 +2095,7 @@
   function randFloat(min, max, dec = 2) { return (Math.random() * (max - min) + min).toFixed(dec); }
   function cap(w) { return w.charAt(0).toUpperCase() + w.slice(1); }
 
+  // Expanded Australian English word bank (~550 common, everyday, and tricky words)
   const WORDS = [
     "time","year","people","way","day","man","thing","woman","life","child","world","school","state","family","student",
     "group","country","problem","hand","part","place","case","week","company","system","program","question","work","number","night",
@@ -1623,8 +2105,49 @@
     "office","door","health","person","art","history","party","result","change","morning","reason","research","girl","moment","air",
     "force","key","layer","thumb","split","board","track","speed","focus","flow","press","hold","shift","switch","calm",
     "clean","quick","light","sharp","clear","steady","smooth","early","smart","fresh","build","check","learn","train","type",
-    "write","press","reach","trust","relax","move","keep","make","take","find","give","tell","feel","leave","mean",
-    "start","might","close","open","small","large","short","long","young","great","good","better","best","still","every"
+    "write","reach","trust","relax","move","keep","make","take","find","give","tell","feel","leave","mean","start",
+    "might","close","open","small","large","short","long","young","great","good","better","best","still","every","never",
+    "always","often","sometimes","really","almost","around","before","after","during","under","above","below","between","through","without",
+    "against","within","across","behind","beyond","toward","inside","outside","colour","favour","labour","honour","humour","neighbour","harbour",
+    "centre","metre","litre","theatre","fibre","analyse","realise","organise","recognise","optimise","customise","summarise","visualise","specialise","emphasise",
+    "minimise","maximise","apologise","criticise","practise","licence","defence","offence","pretence","catalogue","dialogue","programme","travelling","cancelled","labelled",
+    "modelled","fuelled","signalled","jewellery","tyre","pyjamas","plough","cheque","biscuit","rubbish","petrol","footpath","veranda","outback",
+    "arvo","brekkie","cuppa","mates","coastal","bushland","suburb","council","regional","national","local","public","private","modern","simple",
+    "complex","stable","normal","common","usual","special","certain","actual","entire","recent","future","current","present","natural","general",
+    "social","mental","visual","digital","manual","global","direct","remote","active","silent","bright","darker","warmer","cooler","faster",
+    "slower","higher","lower","deeper","wider","closer","longer","shorter","easier","harder","strong","gentle","careful","honest","polite",
+    "clever","patient","curious","helpful","useful","ready","exact","plain","rough","solid","loose","tight","quiet","heavy","brief",
+    "broad","whole","mixed","single","double","triple","second","third","fourth","fifth","river","ocean","beach","island","valley",
+    "forest","desert","mountain","garden","street","bridge","station","market","library","museum","hospital","airport","harbour","kitchen","window",
+    "table","chair","shelf","screen","cable","socket","button","folder","laptop","tablet","router","dongle","sensor","module","switch",
+    "driver","kernel","memory","buffer","packet","thread","window","cursor","scroll","layout","border","margin","colour","shadow","height",
+    "width","radius","filter","header","footer","sidebar","panel","chart","graph","legend","metric","target","streak","record","backup",
+    "export","import","update","commit","branch","deploy","build","debug","error","issue","alert","notice","prompt","string","number",
+    "object","array","matrix","vector","offset","length","index","value","label","state","event","action","input","output","format",
+    "syntax","method","helper","config","script","server","client","domain","portal","upload","result","review","accept","cancel","remove",
+    "insert","delete","select","toggle","expand","resize","scroll","submit","create","manage","repair","adjust","define","refine","polish",
+    "record","answer","decide","expect","happen","listen","notice","prefer","remain","return","search","supply","travel","wonder","accept",
+    "arrive","become","belong","borrow","choose","collect","compare","confirm","contain","control","correct","develop","discuss","display","explain",
+    "explore","express","feature","improve","include","measure","mention","monitor","operate","outline","perform","prepare","present","prevent","produce",
+    "protect","provide","publish","receive","reflect","release","replace","request","require","resolve","respect","respond","restore","support","survive",
+    "coffee","dinner","lunch","breakfast","weather","season","summer","winter","autumn","spring","sunday","monday","tuesday","wednesday","thursday",
+    "friday","saturday","january","february","march","april","august","october","november","december","minute","second","jacket","pocket","bottle",
+    "ticket","wallet","hammer","ladder","mirror","pillow","pencil","planet","signal","engine","branch","shadow","stream","timber","copper",
+    "silver","golden","cotton","velvet","puzzle","rhythm","oxygen","beacon","canvas","chrome","cipher","corner","custom","danger","detail",
+    "energy","fabric","factor","flight","frozen","future","galaxy","growth","guitar","hazard","impact","income","injury","jacket","jungle",
+    "keeper","knight","legend","lesson","liquid","magnet","manner","margin","master","motion","muscle","narrow","nation","nature","nectar",
+    "object","online","origin","palace","parcel","period","permit","phrase","planet","player","please","plenty","pocket","policy","portal",
+    "powder","praise","profit","proper","public","purple","reason","recall","recipe","reduce","region","reject","relief","remain","remark",
+    "remind","remote","remove","rental","repeat","report","rescue","retain","reveal","reward","robust","rocket","sample","scalar","scheme",
+    "scheme","screen","search","season","secret","sector","secure","senior","series","settle","severe","shield","signal","silver","smooth",
+    "source","sphere","spirit","spread","square","stable","status","steady","sticky","strain","stream","strict","strike","string","stroke",
+    "studio","submit","subtle","sudden","supply","switch","symbol","system","tackle","talent","target","temple","tender","theory","thread",
+    "thrive","ticket","timber","tissue","toggle","topics","travel","tunnel","unique","update","urgent","useful","valley","varied","vector",
+    "vendor","verify","vessel","victim","vision","visual","volume","voyage","wealth","weapon","weight","wisdom","wonder","worker","worthy",
+    "writer","yellow","zenith","zigzag","zephyr","quartz","quiver","jigsaw","jackal","fjord","glyph","cryptic","sphinx","twelfth","vacuum",
+    "queue","yacht","syrup","syntax","mosaic","nebula","bronze","anchor","bridge","cactus","canyon","cobalt","coral","crater","dagger",
+    "ember","falcon","fable","glacier","gravel","harpy","horizon","icicle","indigo","ivory","jasper","kettle","lantern","marble","meadow",
+    "quartz","raven","saddle","saffron","scarlet","sequel","shadow","shingle","sierra","socket","sparrow","spindle","summit","tundra","utopia"
   ];
   const IDENTS = ["data","user","item","node","list","map","cfg","val","sum","avg","cnt","idx","row","col","buf","pos","len","err","msg","key","tag","url","req","res","tmp","cur","out","src","dst","ptr"];
   const FUNCS = ["parse","load","save","calc","sync","find","sort","trim","read","send","draw","init","step","test","hash","pack","diff","join","next","prev"];
@@ -1641,8 +2164,9 @@
 
   const TYPING_SUBMODES = [
     { id:"common",      label:"Common",      color:LAYER_COLORS.SYM },
-    { id:"real",        label:"Real World",  color:LAYER_COLORS.EXTRAS },
-    { id:"challenging", label:"Challenging", color:LAYER_COLORS.GAME }
+    { id:"real",        label:"Intermediate", color:LAYER_COLORS.EXTRAS },
+    { id:"challenging", label:"Challenging", color:LAYER_COLORS.GAME },
+    { id:"weakest",     label:"Weakest",     color:LAYER_COLORS.NAV }
   ];
 
   const PHRASE_BANKS = {
@@ -1666,7 +2190,45 @@
     }
   };
 
+  function getWeakLetters() {
+    const counts = {};
+    const km = keyStatsByMode[mode] || {};
+    Object.entries(km).forEach(([posStr, st]) => {
+      const total = (st.ok || 0) + (st.miss || 0);
+      if (total > 0 && st.miss > 0) {
+        const lbl = (BASE_LABELS[Number(posStr)] || "").toLowerCase();
+        if (lbl.length === 1 && /^[a-z]$/.test(lbl)) {
+          counts[lbl] = st.miss / total;
+        }
+      }
+    });
+    const wm = devices[device]?.weakByMode?.[mode] || weakMap || {};
+    Object.entries(wm).forEach(([k, n]) => {
+      const l = k.toLowerCase();
+      if (l.length === 1 && /^[a-z]$/.test(l) && !(l in counts)) {
+        counts[l] = n;
+      }
+    });
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([l]) => l);
+    return sorted.length ? sorted.slice(0, 6) : ["q","z","p","x","v","b"];
+  }
+
   function randSentence(withCaps = false) {
+    if (typingSub === "weakest") {
+      const weakLetters = getWeakLetters();
+      const scoreWord = w => weakLetters.reduce((s, l) => s + (w.includes(l) ? 1 : 0), 0);
+      const pool = WORDS.filter(w => scoreWord(w) > 0);
+      const weighted = pool.length ? pool.sort((a, b) => scoreWord(b) - scoreWord(a)).slice(0, Math.max(20, Math.floor(pool.length * 0.6))) : WORDS;
+      const len = randInt(9, 13);
+      const words = Array.from({ length: len }, () => pick(Math.random() < 0.78 ? weighted : WORDS));
+      if (!withCaps) return words.join(" ");
+      words[0] = cap(words[0]);
+      if (Math.random() < 0.45 && len > 5) {
+        const p = randInt(2, len - 3);
+        words[p] += pick([",", ";", ":"]);
+      }
+      return words.join(" ") + pick([".", ".", "!", "?"]);
+    }
     const bank = PHRASE_BANKS[typingSub] || PHRASE_BANKS.real;
     let s = `${pick(bank.subj)} ${pick(bank.verb)} ${pick(bank.obj)} ${pick(bank.tail)}`;
     if (!withCaps) return s.toLowerCase();
@@ -1759,10 +2321,42 @@
       return pick(templates)();
     }
     if (m === "text_lc") {
-      return `${randSentence(false)} ${randSentence(false)}`;
+      return Array.from({ length: Number(drillLen) || 2 }, () => randSentence(false)).join(" ");
     }
     if (m === "text_caps") {
-      return `${randSentence(true)} ${randSentence(true)}`;
+      return Array.from({ length: Number(drillLen) || 2 }, () => randSentence(true)).join(" ");
+    }
+    if (m === "text_full") {
+      const names = ["Sam","Alex","Chris","Jordan","Taylor","Morgan","Casey","Riley","Jamie","Drew"];
+      const days = ["Mon","Tue","Wed","Thu","Fri"];
+      const items = ["invoices","updates","tickets","reports","drafts","orders","builds","notes"];
+      const templates = [
+        () => `${pick(names)} checked ${randInt(3, 28)} ${pick(items)} on ${pick(days)} at ${String(randInt(8, 17)).padStart(2,"0")}:${pick(["00","15","30","45"])}; total cost was $${randFloat(24, 480)} (+${randInt(5, 15)}% GST).`,
+        () => `Note: version ${randInt(1, 4)}.${randInt(0, 9)}.${randInt(1, 18)} ships on ${randInt(1, 28)}/${String(randInt(1, 12)).padStart(2,"0")}/${randInt(2025, 2027)}; confirm with "${pick(names)}" before ${randInt(1, 6)}:30pm!`,
+        () => `We hit ${randInt(62, 98)}% accuracy (only ${randInt(1, 5)} errors) across ${randInt(120, 450)} words; can't complain, right?`,
+        () => `Please send #${randInt(104, 899)} to ${pick(names).toLowerCase()}@example.com, or call 04${randInt(10, 99)}-${randInt(100, 999)}-${randInt(100, 999)}.`,
+        () => `Budget update: Q${randInt(1, 4)} spend is $${randInt(1, 9)},${randInt(100, 999)}.${randInt(10, 99)} (down ${randInt(3, 18)}% from last quarter's total).`,
+        () => `Meeting room ${pick(["A","B","C"])}-${randInt(1, 9)}: bring 2-3 notes, review "${pick(items)}" & flag any open issues!`
+      ];
+      return Array.from({ length: Number(drillLen) || 2 }, () => pick(templates)()).join(" ");
+    }
+    if (m === "password") {
+      const lowers = "abcdefghijklmnopqrstuvwxyz";
+      const uppers = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      const digits = "0123456789";
+      const syms = "!@#$%^&*()-_=+[]{}.,:;?/\\~";
+      const all = lowers + uppers + digits + syms;
+      const makePw = (len) => {
+        const chars = [
+          lowers[randInt(0, lowers.length - 1)],
+          uppers[randInt(0, uppers.length - 1)],
+          digits[randInt(0, digits.length - 1)],
+          syms[randInt(0, syms.length - 1)]
+        ];
+        while (chars.length < len) chars.push(all[randInt(0, all.length - 1)]);
+        return shuffle(chars).join("");
+      };
+      return Array.from({ length: randInt(3, 4) }, () => makePw(randInt(10, 14))).join(" ");
     }
     return randSentence(false);
   }
@@ -1779,10 +2373,13 @@
   function startDrill() {
     idx = 0;
     errors = new Set();
+    fixedSet = new Set();
+    wrongAt = {};
     totalHits = 0;
     totalMiss = 0;
     streak = 0;
     drillBestStreak = 0;
+    drillMisses = {};
     startTime = 0;
     elapsedMs = 0;
     stopTimer();
@@ -1864,7 +2461,9 @@
       const ch = promptText[i];
       const s = document.createElement("span");
       s.className = "ch";
-      s.textContent = ch === " " ? "·" : ch;
+      const showWrong = errors.has(i) && typingEngine === "flow" && wrongAt[i];
+      s.textContent = showWrong ? (wrongAt[i] === " " ? "·" : wrongAt[i]) : (ch === " " ? "·" : ch);
+      if (showWrong) s.title = `Expected: ${ch === " " ? "Space" : ch}`;
       if (i < idx) s.classList.add("done");
       else if (i === idx) {
         s.classList.add("cur");
@@ -1872,6 +2471,7 @@
         s.style.setProperty("--cur-color", LAYER_COLORS[info.layer] || LAYER_COLORS.BASE);
       }
       if (errors.has(i)) s.classList.add("err");
+      else if (fixedSet.has(i)) s.classList.add("fixed");
       if (ch === " ") {
         wordSpan = null;
         el.appendChild(s);
@@ -1924,7 +2524,7 @@
     const avgSwNum = switchTimes.length ? Math.round(switchTimes.reduce((a,b)=>a+b,0) / switchTimes.length) : null;
     const avgSw = avgSwNum != null ? avgSwNum + " ms" : "—";
     if (!Array.isArray(historyMap[mode])) historyMap[mode] = [];
-    historyMap[mode].unshift({ ts: Date.now(), wpm, maxWpm10, bestStreak: drillBestStreak, acc, errs: totalMiss, timeMs: Math.round(elapsedMs), switchMs: avgSwNum });
+    historyMap[mode].unshift({ ts: Date.now(), wpm, maxWpm10, bestStreak: drillBestStreak, acc, errs: totalMiss, timeMs: Math.round(elapsedMs), switchMs: avgSwNum, engine: typingEngine, missMap: { ...drillMisses } });
     if (historyMap[mode].length > 200) historyMap[mode].length = 200;
     save();
     $("doneSummary").textContent = `Done! ${wpm} WPM (10c: ${maxWpm10}) · streak: ${drillBestStreak} · ${acc}% acc · ${formatTime(elapsedMs)} · Switch avg: ${avgSw}`;
@@ -1955,21 +2555,84 @@
     $("sMax10").textContent = maxWpm10 || bestMaxWpm10;
 
     const bd = $("layerBreakdown");
-    bd.innerHTML = "";
-    Object.keys(layerStats).forEach(l => {
-      const st = layerStats[l];
-      const pct = Math.round((st.ok / (st.ok + st.miss)) * 100);
-      const d = document.createElement("div");
-      d.className = "bd-item";
-      d.innerHTML = `<span style="color:${LAYER_COLORS[l] || "#ebdbb2"};font-weight:700">${l}</span><span>${pct}%</span>`;
-      bd.appendChild(d);
-    });
+    if (bd) {
+      bd.innerHTML = "";
+      Object.keys(layerStats).forEach(l => {
+        const st = layerStats[l];
+        const pct = Math.round((st.ok / (st.ok + st.miss)) * 100);
+        const d = document.createElement("div");
+        d.className = "bd-item";
+        d.innerHTML = `<span style="color:${LAYER_COLORS[l] || "#ebdbb2"};font-weight:700">${l}</span><span>${pct}%</span>`;
+        bd.appendChild(d);
+      });
+    }
 
+    const curModeLabel = MODES.find(m => m.id === mode)?.label || mode;
+    const recent10 = (historyMap[mode] || []).slice(0, 10);
+    const rollingCount = recent10.length;
+    if ($("weakTitle")) {
+      $("weakTitle").textContent = rollingCount
+        ? `Weakest keys / actions — ${curModeLabel} (last ${rollingCount} ${rollingCount === 1 ? "test" : "tests"})`
+        : `Weakest keys / actions — ${curModeLabel}`;
+    }
     const wl = $("weakList");
-    const entries = Object.entries(weakMap).sort((a,b) => b[1] - a[1]).slice(0, 10);
-    wl.innerHTML = entries.length
-      ? entries.map(([k,n]) => `<span class="weak-chip">${k === " " ? "SPC" : k} ×${n}</span>`).join("")
-      : `<span class="empty">No misses yet.</span>`;
+    const rollingMap = {};
+    let hasPerRunMiss = false;
+    recent10.forEach(r => {
+      if (r.missMap && typeof r.missMap === "object") {
+        hasPerRunMiss = true;
+        Object.entries(r.missMap).forEach(([k, n]) => {
+          rollingMap[k] = (rollingMap[k] || 0) + n;
+        });
+      }
+    });
+    // Include active in-progress drill misses too
+    Object.entries(drillMisses).forEach(([k, n]) => {
+      rollingMap[k] = (rollingMap[k] || 0) + n;
+    });
+    let entries = [];
+    if (hasPerRunMiss || Object.keys(drillMisses).length) {
+      entries = Object.entries(rollingMap).sort((a, b) => b[1] - a[1]).slice(0, 12);
+    } else if (devices[device]?.weakByMode?.[mode] && Object.keys(devices[device].weakByMode[mode]).length) {
+      entries = Object.entries(devices[device].weakByMode[mode]).sort((a, b) => b[1] - a[1]).slice(0, 12);
+    } else if (keyStatsByMode[mode]) {
+      entries = Object.entries(keyStatsByMode[mode])
+        .filter(([, s]) => (s.miss || 0) > 0)
+        .map(([k, s]) => [BASE_LABELS[Number(k)] || `K${k}`, s.miss])
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 12);
+    }
+    if (entries.length) {
+      const km = keyStatsByMode[mode] || {};
+      const keyRate = (lbl) => {
+        const rawKey = lbl === "SPC" ? " " : lbl;
+        let pos = CHAR_MAP[rawKey] ? CHAR_MAP[rawKey][0] : BASE_LABELS.indexOf(lbl);
+        if (pos === -1 || pos === undefined) pos = BASE_LABELS.indexOf(lbl.toUpperCase());
+        const st = pos >= 0 ? km[String(pos)] : null;
+        if (!st || (st.ok + st.miss === 0)) return null;
+        return Math.round((st.miss / (st.ok + st.miss)) * 100);
+      };
+      const enriched = entries.map(([k, n]) => {
+        const lbl = k === " " ? "SPC" : k;
+        return { lbl, n, rate: keyRate(lbl) };
+      });
+      // Sort by error rate (%) descending, tie-break by miss count descending
+      enriched.sort((a, b) => {
+        const ra = a.rate != null ? a.rate : -1;
+        const rb = b.rate != null ? b.rate : -1;
+        if (rb !== ra) return rb - ra;
+        return b.n - a.n;
+      });
+      const maxBar = Math.max(...enriched.map(e => e.rate != null ? e.rate : e.n), 1);
+      wl.innerHTML = enriched.map(({ lbl, n, rate }) => {
+        const pctBar = Math.max(8, Math.round(((rate != null ? rate : n) / maxBar) * 100));
+        const txt = rate != null ? `${n} (${rate}%)` : `${n}`;
+        const tip = rate != null ? `${lbl}: ${n} misses · ${rate}% error rate` : `${lbl}: ${n} misses`;
+        return `<div class="weak-row" title="${tip}"><span class="weak-key">${lbl}</span><div class="weak-bar-track"><div class="weak-bar-fill" style="width:${pctBar}%"></div></div><span class="weak-cnt">${txt}</span></div>`;
+      }).join("");
+    } else {
+      wl.innerHTML = `<span class="empty">No misses yet for ${curModeLabel}.</span>`;
+    }
 
     renderHistory();
   }
@@ -1988,7 +2651,13 @@
   function onKeyDown(e) {
     const kLabel = e.key === " " ? "Space" : e.key;
     $("lastKeyBadge").textContent = "Last key: " + kLabel;
-    if (showingStats) return;
+    if (showingStats) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        $("toggleStatsView").click();
+      }
+      return;
+    }
     if (e.key === "Tab") { e.preventDefault(); startDrill(); return; }
     if (done && e.key === "Enter") { e.preventDefault(); startDrill(); return; }
     if (done) return;
@@ -2053,6 +2722,11 @@
 
     if (e.key === expected) {
       totalHits++; streak++; if (streak > drillBestStreak) drillBestStreak = streak;
+      if (errors.has(idx) || wrongAt[idx]) {
+        errors.delete(idx);
+        fixedSet.add(idx);
+        delete wrongAt[idx];
+      }
       charTimes.push(now);
       const cur10 = calcRolling10Max();
       if (cur10 > maxWpm10) maxWpm10 = cur10;
@@ -2064,10 +2738,17 @@
     } else {
       totalMiss++; streak = 0;
       errors.add(idx);
+      wrongAt[idx] = e.key;
       recordLayer(info.layer, false);
       recordKeyPerf(info.pos, false, dtMs);
       recordWeak(expected);
-      renderPrompt();
+      if (typingEngine === "flow") {
+        idx++;
+        if (idx >= promptText.length) finishDrill();
+        else { renderPrompt(); updateGuideForText(); }
+      } else {
+        renderPrompt();
+      }
     }
     updateStats();
   }
@@ -2096,6 +2777,21 @@
     if (mode === "combo") e.preventDefault();
   });
 
+  function syncEngineBtn() {
+    const b = $("toggleEngine");
+    if (!b) return;
+    b.textContent = typingEngine === "flow" ? "Mode: Flow" : "Mode: Strict";
+    b.classList.toggle("active", typingEngine === "flow");
+    b.style.setProperty("--accent", "var(--num)");
+  }
+  $("toggleEngine").onclick = () => {
+    typingEngine = typingEngine === "flow" ? "strict" : "flow";
+    save();
+    syncEngineBtn();
+    $("stage").focus();
+  };
+  syncEngineBtn();
+
   $("toggleGuide").onclick = () => {
     showGuide = !showGuide;
     $("kbWrap").classList.toggle("hidden", !showGuide);
@@ -2105,8 +2801,42 @@
   };
   $("newDrill").onclick = startDrill;
   $("nextBtn").onclick = startDrill;
-  $("statsTabSingle").onclick = () => { statsSubView = "single"; renderGlobalStats(); };
-  $("statsTabCompare").onclick = () => { statsSubView = "compare"; renderGlobalStats(); };
+  $("statsTabCompare").onclick = () => {
+    statsSubView = statsSubView === "compare" ? "single" : "compare";
+    renderGlobalStats();
+  };
+
+  function syncHmTargetBtns() {
+    document.querySelectorAll(".ht-btn").forEach(b => {
+      b.classList.toggle("active", Number(b.dataset.wpm) === Number(hmTargetWpm));
+      b.style.setProperty("--accent", "var(--ok)");
+    });
+  }
+  document.querySelectorAll(".ht-btn").forEach(b => {
+    b.onclick = () => {
+      hmTargetWpm = Number(b.dataset.wpm);
+      save();
+      syncHmTargetBtns();
+      renderGlobalStats();
+    };
+  });
+  syncHmTargetBtns();
+
+  function syncChartRangeBtns() {
+    document.querySelectorAll(".cr-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.range === String(chartRange));
+      b.style.setProperty("--accent", "var(--num)");
+    });
+  }
+  document.querySelectorAll(".cr-btn").forEach(b => {
+    b.onclick = () => {
+      chartRange = b.dataset.range;
+      save();
+      syncChartRangeBtns();
+      renderHistory();
+    };
+  });
+  syncChartRangeBtns();
 
   $("exportStats").onclick = () => {
     save();
@@ -2155,18 +2885,38 @@
     $("statsView").classList.toggle("show", showingStats);
     $("toggleStatsView").classList.toggle("nav-active", showingStats);
     $("toggleStatsView").textContent = showingStats ? "Back to Practice" : "Global Stats";
+    $("practiceTools").style.display = showingStats ? "none" : "flex";
+    $("statsTools").style.display = showingStats ? "flex" : "none";
     if (showingStats) renderGlobalStats();
     else $("stage").focus();
   };
+
+  function syncDrillLenBtns() {
+    document.querySelectorAll(".dl-btn").forEach(b => {
+      b.classList.toggle("active", Number(b.dataset.len) === Number(drillLen));
+      b.style.setProperty("--accent", "var(--extras)");
+    });
+  }
+  document.querySelectorAll(".dl-btn").forEach(b => {
+    b.onclick = () => {
+      drillLen = Number(b.dataset.len);
+      save();
+      syncDrillLenBtns();
+      startDrill();
+    };
+  });
+  syncDrillLenBtns();
   $("resetCategory").onclick = () => {
     delete historyMap[mode];
     delete keyStatsByMode[mode];
+    if (devices[device]?.weakByMode) delete devices[device].weakByMode[mode];
     save(); updateStats();
     if (showingStats) renderGlobalStats();
     $("stage").focus();
   };
   $("resetStats").onclick = () => {
     bestWpm = 0; bestMaxWpm10 = 0; bestStreakAll = 0; weakMap = {}; historyMap = {}; keyStatsByMode = {};
+    if (devices[device]) devices[device].weakByMode = {};
     savedLayerStats = {}; layerStats = savedLayerStats;
     save(); updateStats();
     if (showingStats) renderGlobalStats();
