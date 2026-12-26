@@ -234,15 +234,6 @@
             bindings = <&combo_all_windows_hold &combo_all_windows_tap>; // hold, tap
         };
 
-        // Combo action: tap switches to last app window (Alt+Grave), hold opens app-window overview (Ctrl+F7).
-        ht_combo_app_windows: ht_combo_app_windows {
-            compatible = "zmk,behavior-hold-tap";
-            #binding-cells = <2>;
-            flavor = "tap-preferred";
-            tapping-term-ms = <180>;
-            bindings = <&combo_app_windows_hold &combo_app_windows_tap>; // hold, tap
-        };
-
         mm_qm_ex: question_exclamation {
             compatible    = "zmk,behavior-mod-morph";
             #binding-cells = <0>;

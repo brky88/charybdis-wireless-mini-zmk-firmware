@@ -67,17 +67,9 @@ draw_config:
       stroke-width: 1.6;
     }
 
-    /* ── Per-combo label sizing for adjacent window combos ── */
-    /*
-     * These two combos are next to each other, so keep their text smaller
-     * to avoid overlap while preserving the full labels.
-     *
-     * NOTE: combopos indices are based on current combo order. If you add or
-     * reorder combos in combos.dtsi, update these selectors accordingly.
-     */
-    .combopos-12 text.combo.tap,
-    .combopos-13 text.combo.tap {
-      font-size: 11px;
+    /* ── Combo label sizing ─────────────────────────────────── */
+    .combopos-12 text.combo.tap {
+      font-size: 13px;
     }
 
 parse_config:
@@ -106,13 +98,9 @@ parse_config:
       offset: 0.4
       # arc_scale: 1.15
 
-    # Separate adjacent right-hand window-switcher combos so their labels don't collide.
     combo_all_windows:
       align: top
       offset: 0.35
-    combo_app_windows:
-      align: bottom
-      offset: 0.25
 
 
   raw_binding_map:
@@ -125,5 +113,4 @@ parse_config:
     "&bt BT_CLR": "BT CLEAR"
     "&desktop_prev": "PREV DESK"
     "&desktop_next": "NEXT DESK"
-    "&ht_combo_app_windows": "APP-WIN LAST/ALL"
-    "&ht_combo_all_windows": "ALL-WIN LAST/ALL"
+    "&ht_combo_all_windows": "ALT+TAB"
