@@ -187,9 +187,14 @@
       font-size: 26px;
       line-height: 1.65;
       letter-spacing: 0.02em;
-      word-break: break-word;
+      word-break: normal;
+      overflow-wrap: break-word;
       user-select: none;
       min-height: 86px;
+    }
+    .word {
+      display: inline-block;
+      white-space: nowrap;
     }
     .ch { color: var(--muted); padding: 0 1px; border-radius: 3px; }
     .ch.done { color: var(--ok); }
@@ -1486,10 +1491,11 @@
   function renderPrompt() {
     const el = $("prompt");
     el.innerHTML = "";
+    let wordSpan = null;
     for (let i = 0; i < promptText.length; i++) {
+      const ch = promptText[i];
       const s = document.createElement("span");
       s.className = "ch";
-      const ch = promptText[i];
       s.textContent = ch === " " ? "·" : ch;
       if (i < idx) s.classList.add("done");
       else if (i === idx) {
@@ -1498,7 +1504,18 @@
         s.style.setProperty("--cur-color", LAYER_COLORS[info.layer] || LAYER_COLORS.BASE);
       }
       if (errors.has(i)) s.classList.add("err");
-      el.appendChild(s);
+      if (ch === " ") {
+        wordSpan = null;
+        el.appendChild(s);
+        el.appendChild(document.createTextNode(" "));
+      } else {
+        if (!wordSpan) {
+          wordSpan = document.createElement("span");
+          wordSpan.className = "word";
+          el.appendChild(wordSpan);
+        }
+        wordSpan.appendChild(s);
+      }
     }
     $("progressText").textContent = `${idx} / ${promptText.length}`;
   }
