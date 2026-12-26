@@ -16,14 +16,18 @@ Lightweight Windows popup utility for viewing the Charybdis cheat sheet (`layers
 - Global hotkey **`Ctrl+Alt+K`** toggles the popup.
 - Centers on the monitor currently **under the mouse cursor** (re-evaluated on every toggle).
 - Sizes within **50%** (default), **60%**, **70%**, or **80%** of the monitor's usable working area width and height, preserving image aspect ratio.
-- Persistent settings are stored in **`settings.json`** next to `LayerPeek.exe` (e.g. `{"ScalePercent":80}`), backed by the `LayerPeekSettings` class. Changing scale while visible resizes and re-centers immediately.
-- **`Esc`**, **`X`** (window close button), or pressing **`Ctrl+Alt+K`** again **hides** the popup while keeping Layer Peek running in the background.
+- Persistent settings are stored in **`settings.json`** next to `LayerPeek.exe` (e.g. `{"ScalePercent":80,"OpacityPercent":100,"HideOnDeactivate":false}`), backed by the `LayerPeekSettings` class.
+- Popup window follows your Windows 11 dark/light title bar theme with DWM rounded corners and `#282828` letterbox background matching the cheat sheet.
+- **`Esc`**, **`X`** (window close button), or pressing **`Ctrl+Alt+K`** again **hides** the popup while keeping Layer Peek (and its tray icon) running in the background for instant relaunch.
 - **Custom Charybdis system tray icon** (split halves + orange right-hand trackball, drawn in GDI+ with no external `.ico` file):
   - **Double-click** toggles the popup.
   - **Right-click** opens a Windows 11-styled menu that follows your OS dark/light theme (`SystemUsesLightTheme`) with rounded corners:
     - **`Show / Hide (Ctrl+Alt+K)`**
     - **`Scale (xx%) ▸`** submenu (`50%`, `60%`, `70%`, `80%`)
-    - **`Exit Layer Peek`**
+    - **`Opacity (xx%) ▸`** submenu (`100%`, `95%`, `90%`, `85%`)
+    - **`Auto-hide on click outside`** toggle
+    - **`Start with Windows`** toggle (writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\LayerPeek` — remove any old `shell:startup` shortcut if switching to this)
+    - **`Exit Layer Peek`** (fully quits the process and removes the tray icon)
 - Reads `layers.png` from the same directory as `LayerPeek.exe`.
 
 ## Installation

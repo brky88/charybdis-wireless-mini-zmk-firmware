@@ -12,6 +12,8 @@ internal sealed class LayerPeek : Form
     private const int HotkeyId = 1;
     private const int WmHotkey = 0x0312;
     private const uint Alt = 0x0001, Control = 0x0002, NoRepeat = 0x4000;
+    private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string RunValueName = "LayerPeek";
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -46,9 +48,46 @@ internal sealed class LayerPeek : Form
         return true;
     }
 
+    private static bool IsStartupEnabled()
+    {
+        try
+        {
+            using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKeyPath, false))
+                return key != null && key.GetValue(RunValueName) != null;
+        }
+        catch { return false; }
+    }
+
+    private static void SetStartupEnabled(bool enabled)
+    {
+        try
+        {
+            using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKeyPath, true))
+            {
+                if (key == null) return;
+                if (enabled)
+                    key.SetValue(RunValueName, "\"" + Application.ExecutablePath + "\"");
+                else
+                    key.DeleteValue(RunValueName, false);
+            }
+        }
+        catch { }
+    }
+
+    private static void ApplyDwmWindowTheme(IntPtr handle, bool dark)
+    {
+        try
+        {
+            int darkFlag = dark ? 1 : 0;
+            int round = DwmwcpRound;
+            DwmSetWindowAttribute(handle, DwmwaUseImmersiveDarkMode, ref darkFlag, sizeof(int));
+            DwmSetWindowAttribute(handle, DwmwaWindowCornerPreference, ref round, sizeof(int));
+        }
+        catch { }
+    }
+
     private sealed class ModernMenuRenderer : ToolStripProfessionalRenderer
     {
-        private readonly bool dark;
         private readonly Color bg;
         private readonly Color hover;
         private readonly Color text;
@@ -57,7 +96,6 @@ internal sealed class LayerPeek : Form
 
         public ModernMenuRenderer(bool dark)
         {
-            this.dark = dark;
             bg = dark ? Color.FromArgb(44, 44, 44) : Color.FromArgb(249, 249, 249);
             hover = dark ? Color.FromArgb(58, 58, 58) : Color.FromArgb(236, 236, 236);
             text = dark ? Color.FromArgb(242, 242, 242) : Color.FromArgb(26, 26, 26);
@@ -118,7 +156,7 @@ internal sealed class LayerPeek : Form
         }
     }
 
-    private static void ApplyModernMenuTheme(ContextMenuStrip menu)
+    private static void ApplyModernMenuTheme(ToolStripDropDown menu)
     {
         bool dark = IsSystemDarkMode();
         ModernMenuRenderer renderer = new ModernMenuRenderer(dark);
@@ -127,14 +165,7 @@ internal sealed class LayerPeek : Form
         menu.ForeColor = renderer.TextColor;
         foreach (ToolStripItem item in menu.Items)
             item.ForeColor = renderer.TextColor;
-        try
-        {
-            int darkFlag = dark ? 1 : 0;
-            int round = DwmwcpRound;
-            DwmSetWindowAttribute(menu.Handle, DwmwaUseImmersiveDarkMode, ref darkFlag, sizeof(int));
-            DwmSetWindowAttribute(menu.Handle, DwmwaWindowCornerPreference, ref round, sizeof(int));
-        }
-        catch { }
+        ApplyDwmWindowTheme(menu.Handle, dark);
     }
 
     private static Icon CreateCharybdisIcon()
@@ -142,7 +173,7 @@ internal sealed class LayerPeek : Form
         using (Bitmap bmp = new Bitmap(32, 32))
         using (Graphics g = Graphics.FromImage(bmp))
         {
-            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
             g.Clear(Color.Transparent);
 
             using (SolidBrush body = new SolidBrush(Color.FromArgb(40, 40, 40)))
@@ -151,7 +182,6 @@ internal sealed class LayerPeek : Form
             using (SolidBrush ball = new SolidBrush(Color.FromArgb(254, 128, 25)))
             using (SolidBrush highlight = new SolidBrush(Color.FromArgb(250, 189, 47)))
             {
-                // Left half (angled split outline)
                 PointF[] leftHalf =
                 {
                     new PointF(1.5f, 9f),
@@ -163,7 +193,6 @@ internal sealed class LayerPeek : Form
                 g.FillPolygon(body, leftHalf);
                 g.DrawPolygon(border, leftHalf);
 
-                // Left key accents (3x2 minimal grid)
                 g.FillRectangle(key, 4f, 11f, 2.2f, 2.2f);
                 g.FillRectangle(key, 7.2f, 10.2f, 2.2f, 2.2f);
                 g.FillRectangle(key, 10.2f, 9.5f, 2.2f, 2.2f);
@@ -171,7 +200,6 @@ internal sealed class LayerPeek : Form
                 g.FillRectangle(key, 7.5f, 13.7f, 2.2f, 2.2f);
                 g.FillRectangle(key, 10.5f, 13f, 2.2f, 2.2f);
 
-                // Right half (angled split outline)
                 PointF[] rightHalf =
                 {
                     new PointF(30.5f, 9f),
@@ -183,12 +211,10 @@ internal sealed class LayerPeek : Form
                 g.FillPolygon(body, rightHalf);
                 g.DrawPolygon(border, rightHalf);
 
-                // Right key accents
                 g.FillRectangle(key, 25.8f, 11f, 2.2f, 2.2f);
                 g.FillRectangle(key, 22.6f, 10.2f, 2.2f, 2.2f);
                 g.FillRectangle(key, 19.6f, 9.5f, 2.2f, 2.2f);
 
-                // Right-side Charybdis trackball
                 g.FillEllipse(ball, 19.2f, 14.2f, 8.2f, 8.2f);
                 g.FillEllipse(highlight, 21.1f, 15.8f, 2.4f, 2.4f);
             }
@@ -209,10 +235,14 @@ internal sealed class LayerPeek : Form
     private sealed class LayerPeekSettings
     {
         public int ScalePercent { get; set; }
+        public int OpacityPercent { get; set; }
+        public bool HideOnDeactivate { get; set; }
 
         public LayerPeekSettings()
         {
             ScalePercent = 50;
+            OpacityPercent = 100;
+            HideOnDeactivate = false;
         }
     }
 
@@ -221,10 +251,18 @@ internal sealed class LayerPeek : Form
     private bool allowClose;
 
     private static readonly int[] ScaleOptions = { 50, 60, 70, 80 };
+    private static readonly int[] OpacityOptions = { 100, 95, 90, 85 };
 
     private static string SettingsPath
     {
         get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings.json"); }
+    }
+
+    private static bool IsInList(int[] list, int value)
+    {
+        foreach (int opt in list)
+            if (opt == value) return true;
+        return false;
     }
 
     private static LayerPeekSettings LoadSettings()
@@ -236,8 +274,14 @@ internal sealed class LayerPeek : Form
             {
                 JavaScriptSerializer serializer = new JavaScriptSerializer();
                 LayerPeekSettings parsed = serializer.Deserialize<LayerPeekSettings>(File.ReadAllText(SettingsPath));
-                if (parsed != null && IsValidScale(parsed.ScalePercent))
-                    loaded.ScalePercent = parsed.ScalePercent;
+                if (parsed != null)
+                {
+                    if (IsInList(ScaleOptions, parsed.ScalePercent))
+                        loaded.ScalePercent = parsed.ScalePercent;
+                    if (IsInList(OpacityOptions, parsed.OpacityPercent))
+                        loaded.OpacityPercent = parsed.OpacityPercent;
+                    loaded.HideOnDeactivate = parsed.HideOnDeactivate;
+                }
                 return loaded;
             }
 
@@ -246,20 +290,13 @@ internal sealed class LayerPeek : Form
             if (File.Exists(legacyPath))
             {
                 int value;
-                if (int.TryParse(File.ReadAllText(legacyPath).Trim(), out value) && IsValidScale(value))
+                if (int.TryParse(File.ReadAllText(legacyPath).Trim(), out value) && IsInList(ScaleOptions, value))
                     loaded.ScalePercent = value;
                 SaveSettings(loaded);
             }
         }
         catch { }
         return loaded;
-    }
-
-    private static bool IsValidScale(int percent)
-    {
-        foreach (int opt in ScaleOptions)
-            if (opt == percent) return true;
-        return false;
     }
 
     private static void SaveSettings(LayerPeekSettings settings)
@@ -282,15 +319,30 @@ internal sealed class LayerPeek : Form
         FormBorderStyle = FormBorderStyle.SizableToolWindow;
         StartPosition = FormStartPosition.Manual;
         MinimumSize = new Size(240, 150);
+        BackColor = Color.FromArgb(40, 40, 40);
+        Opacity = settings.OpacityPercent / 100.0;
 
         Controls.Add(new PictureBox
         {
             Dock = DockStyle.Fill,
             Image = preview,
-            BackColor = Color.FromArgb(26, 26, 26),
+            BackColor = Color.FromArgb(40, 40, 40),
             SizeMode = PictureBoxSizeMode.Zoom,
             TabStop = false
         });
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        ApplyDwmWindowTheme(Handle, IsSystemDarkMode());
+    }
+
+    protected override void OnDeactivate(EventArgs e)
+    {
+        base.OnDeactivate(e);
+        if (settings.HideOnDeactivate && Visible)
+            Hide();
     }
 
     private void SetScalePercent(int percent)
@@ -301,11 +353,22 @@ internal sealed class LayerPeek : Form
             ApplyScaleAndCenter();
     }
 
+    private void SetOpacityPercent(int percent)
+    {
+        settings.OpacityPercent = percent;
+        Opacity = percent / 100.0;
+        SaveSettings(settings);
+    }
+
+    private void ToggleHideOnDeactivate()
+    {
+        settings.HideOnDeactivate = !settings.HideOnDeactivate;
+        SaveSettings(settings);
+    }
+
     private void ApplyScaleAndCenter()
     {
-        // Re-evaluate the monitor each time, including after a docking change.
         Rectangle work = Screen.FromPoint(Cursor.Position).WorkingArea;
-        // Measure the frame so the whole popup fits within the configured screen fraction.
         Size frame = SizeFromClientSize(Size.Empty);
         double fraction = settings.ScalePercent / 100.0;
         int maxW = Math.Max(1, (int)(work.Width * fraction) - frame.Width);
@@ -338,6 +401,8 @@ internal sealed class LayerPeek : Form
     {
         if (Visible) { Hide(); return; }
 
+        ApplyDwmWindowTheme(Handle, IsSystemDarkMode());
+        Opacity = settings.OpacityPercent / 100.0;
         ApplyScaleAndCenter();
         Show();
         Activate();
@@ -357,6 +422,15 @@ internal sealed class LayerPeek : Form
     {
         if (keyData == Keys.Escape) { Hide(); return true; }
         return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    private static ToolStripDropDownMenu CreateStyledSubMenu(ToolStripMenuItem parent)
+    {
+        ToolStripDropDownMenu dropDown = (ToolStripDropDownMenu)parent.DropDown;
+        dropDown.ShowImageMargin = false;
+        dropDown.Padding = new Padding(0, 5, 0, 5);
+        dropDown.Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
+        return dropDown;
     }
 
     [STAThread]
@@ -395,13 +469,10 @@ internal sealed class LayerPeek : Form
                 ToolStripSeparator sep1 = new ToolStripSeparator();
                 sep1.Padding = new Padding(0, 2, 0, 2);
 
+                // Scale submenu
                 ToolStripMenuItem scaleMenu = new ToolStripMenuItem("Scale");
                 scaleMenu.Padding = new Padding(10, 4, 14, 4);
-                ToolStripDropDownMenu scaleDropDown = (ToolStripDropDownMenu)scaleMenu.DropDown;
-                scaleDropDown.ShowImageMargin = false;
-                scaleDropDown.Padding = new Padding(0, 5, 0, 5);
-                scaleDropDown.Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
-
+                ToolStripDropDownMenu scaleDropDown = CreateStyledSubMenu(scaleMenu);
                 ToolStripMenuItem[] scaleItems = new ToolStripMenuItem[ScaleOptions.Length];
                 for (int i = 0; i < ScaleOptions.Length; i++)
                 {
@@ -414,6 +485,32 @@ internal sealed class LayerPeek : Form
                     scaleDropDown.Items.Add(item);
                 }
 
+                // Opacity submenu
+                ToolStripMenuItem opacityMenu = new ToolStripMenuItem("Opacity");
+                opacityMenu.Padding = new Padding(10, 4, 14, 4);
+                ToolStripDropDownMenu opacityDropDown = CreateStyledSubMenu(opacityMenu);
+                ToolStripMenuItem[] opacityItems = new ToolStripMenuItem[OpacityOptions.Length];
+                for (int i = 0; i < OpacityOptions.Length; i++)
+                {
+                    int pct = OpacityOptions[i];
+                    ToolStripMenuItem item = new ToolStripMenuItem(pct + "%");
+                    item.Padding = new Padding(10, 4, 14, 4);
+                    item.Tag = pct;
+                    item.Click += delegate { window.SetOpacityPercent(pct); };
+                    opacityItems[i] = item;
+                    opacityDropDown.Items.Add(item);
+                }
+
+                // Auto-hide toggle
+                ToolStripMenuItem autoHideItem = new ToolStripMenuItem("Auto-hide on click outside");
+                autoHideItem.Padding = new Padding(10, 4, 14, 4);
+                autoHideItem.Click += delegate { window.ToggleHideOnDeactivate(); };
+
+                // Start with Windows toggle
+                ToolStripMenuItem startupItem = new ToolStripMenuItem("Start with Windows");
+                startupItem.Padding = new Padding(10, 4, 14, 4);
+                startupItem.Click += delegate { SetStartupEnabled(!IsStartupEnabled()); };
+
                 ToolStripSeparator sep2 = new ToolStripSeparator();
                 sep2.Padding = new Padding(0, 2, 0, 2);
 
@@ -424,6 +521,9 @@ internal sealed class LayerPeek : Form
                 menu.Items.Add(toggleItem);
                 menu.Items.Add(sep1);
                 menu.Items.Add(scaleMenu);
+                menu.Items.Add(opacityMenu);
+                menu.Items.Add(autoHideItem);
+                menu.Items.Add(startupItem);
                 menu.Items.Add(sep2);
                 menu.Items.Add(exitItem);
 
@@ -434,26 +534,25 @@ internal sealed class LayerPeek : Form
                         int pct = (int)item.Tag;
                         item.Text = (pct == window.settings.ScalePercent ? "●  " : "    ") + pct + "%";
                     }
-                    bool dark = IsSystemDarkMode();
-                    ModernMenuRenderer r = new ModernMenuRenderer(dark);
-                    scaleDropDown.Renderer = r;
-                    scaleDropDown.BackColor = r.BackgroundColor;
-                    scaleDropDown.ForeColor = r.TextColor;
-                    foreach (ToolStripItem item in scaleDropDown.Items)
-                        item.ForeColor = r.TextColor;
-                    try
+                    ApplyModernMenuTheme(scaleDropDown);
+                };
+
+                opacityDropDown.Opening += delegate
+                {
+                    foreach (ToolStripMenuItem item in opacityItems)
                     {
-                        int darkFlag = dark ? 1 : 0;
-                        int round = DwmwcpRound;
-                        DwmSetWindowAttribute(scaleDropDown.Handle, DwmwaUseImmersiveDarkMode, ref darkFlag, sizeof(int));
-                        DwmSetWindowAttribute(scaleDropDown.Handle, DwmwaWindowCornerPreference, ref round, sizeof(int));
+                        int pct = (int)item.Tag;
+                        item.Text = (pct == window.settings.OpacityPercent ? "●  " : "    ") + pct + "%";
                     }
-                    catch { }
+                    ApplyModernMenuTheme(opacityDropDown);
                 };
 
                 menu.Opening += delegate
                 {
                     scaleMenu.Text = "Scale (" + window.settings.ScalePercent + "%)";
+                    opacityMenu.Text = "Opacity (" + window.settings.OpacityPercent + "%)";
+                    autoHideItem.Text = (window.settings.HideOnDeactivate ? "●  " : "    ") + "Auto-hide on click outside";
+                    startupItem.Text = (IsStartupEnabled() ? "●  " : "    ") + "Start with Windows";
                     ApplyModernMenuTheme(menu);
                 };
                 ApplyModernMenuTheme(menu);

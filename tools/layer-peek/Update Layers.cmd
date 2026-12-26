@@ -17,7 +17,7 @@ if not exist "%TARGET%\LayerPeek.exe" (
 )
 
 taskkill /IM LayerPeek.exe /F >nul 2>&1
-timeout /t 1 /nobreak >nul
+ping -n 2 127.0.0.1 >nul
 copy /Y "%SRC%" "%TARGET%\layers.png" >nul
 if errorlevel 1 (
   echo Failed to copy layers.png to "%TARGET%".

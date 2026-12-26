@@ -10,6 +10,7 @@ on:
       - 'tools/**'
       - 'hardware/**'
       - 'keymap-drawer/**'
+      - 'scripts/**'
       - '**.md'
   workflow_dispatch:
 
