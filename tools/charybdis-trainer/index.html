@@ -483,7 +483,10 @@
     <header>
       <div class="brand">
         <h1>Charybdis 3×6 Trainer</h1>
-        <span>QWERTY · Prospector</span>
+        <select id="deviceSelect" title="Input keyboard profile" style="font-family:var(--mono);font-size:11px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:3px 8px;cursor:pointer;">
+          <option value="charybdis">Input: Charybdis</option>
+          <option value="qwerty">Input: Standard QWERTY (Benchmark)</option>
+        </select>
       </div>
       <div class="controls">
         <button id="toggleStatsView">Global Stats</button>
@@ -826,12 +829,36 @@
   const STORAGE_KEY = "charybdis-trainer-v1";
   let persisted = {};
   try { persisted = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch {}
-  let bestWpm = persisted.bestWpm || 0;
-  let bestMaxWpm10 = persisted.bestMaxWpm10 || 0;
-  let weakMap = persisted.weakMap || {};
-  let historyMap = persisted.historyMap || {};
-  let keyStatsByMode = persisted.keyStatsByMode || {};
-  let savedLayerStats = persisted.layerStats || {};
+
+  const emptyBucket = () => ({ bestWpm: 0, bestMaxWpm10: 0, weakMap: {}, historyMap: {}, keyStatsByMode: {}, layerStats: {} });
+  let devices = persisted.devices || {};
+  // Migrate legacy single-profile data into "charybdis"
+  if (!devices.charybdis) {
+    devices.charybdis = {
+      bestWpm: persisted.bestWpm || 0,
+      bestMaxWpm10: persisted.bestMaxWpm10 || 0,
+      weakMap: persisted.weakMap || {},
+      historyMap: persisted.historyMap || {},
+      keyStatsByMode: persisted.keyStatsByMode || {},
+      layerStats: persisted.layerStats || {}
+    };
+  }
+  if (!devices.qwerty) devices.qwerty = emptyBucket();
+
+  let device = persisted.device === "qwerty" ? "qwerty" : "charybdis";
+  let bestWpm, bestMaxWpm10, weakMap, historyMap, keyStatsByMode, savedLayerStats;
+
+  function loadDeviceRefs() {
+    if (!devices[device]) devices[device] = emptyBucket();
+    const b = devices[device];
+    bestWpm = b.bestWpm || 0;
+    bestMaxWpm10 = b.bestMaxWpm10 || 0;
+    weakMap = b.weakMap || (b.weakMap = {});
+    historyMap = b.historyMap || (b.historyMap = {});
+    keyStatsByMode = b.keyStatsByMode || (b.keyStatsByMode = {});
+    savedLayerStats = b.layerStats || (b.layerStats = {});
+  }
+  loadDeviceRefs();
 
   let mode = persisted.mode && MODES.some(m => m.id === persisted.mode) ? persisted.mode : "sym";
   let statsFilter = "all";
@@ -859,12 +886,23 @@
   const $ = id => document.getElementById(id);
 
   function save() {
+    if (devices[device]) {
+      devices[device].bestWpm = bestWpm;
+      devices[device].bestMaxWpm10 = bestMaxWpm10;
+      devices[device].weakMap = weakMap;
+      devices[device].historyMap = historyMap;
+      devices[device].keyStatsByMode = keyStatsByMode;
+      devices[device].layerStats = savedLayerStats;
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        bestWpm, bestMaxWpm10, weakMap, historyMap, keyStatsByMode,
-        layerStats: savedLayerStats, mode, typingSub, showGuide
+        devices, device, mode, typingSub, showGuide
       }));
     } catch {}
+  }
+
+  function deviceLabel(d = device) {
+    return d === "qwerty" ? "Standard QWERTY" : "Charybdis";
   }
 
   function recordKeyPerf(pos, ok, dtMs) {
@@ -960,7 +998,7 @@
     });
 
     const fLabel = statsFilter === "all" ? "All Modes" : (MODES.find(m => m.id === statsFilter)?.label || statsFilter);
-    $("hmTitle").textContent = `Keymap Speed & Error Hotspots — ${fLabel}`;
+    $("hmTitle").textContent = `Keymap Speed & Error Hotspots — ${fLabel} (${deviceLabel()})`;
 
     const hmLeft = $("hmLeft");
     const hmRight = $("hmRight");
@@ -1011,18 +1049,32 @@
     buildHmHalf(hmLeft, [[0,1,2,3,4,5],[12,13,14,15,16,17],[24,25,26,27,28,29]], [36,37,38], "left");
     buildHmHalf(hmRight, [[6,7,8,9,10,11],[18,19,20,21,22,23],[30,31,32,33,34,35]], [39,40], "right");
 
-    // Category summary table
+    // Category summary table with QWERTY benchmark comparison
+    const qHist = (devices.qwerty && devices.qwerty.historyMap) || {};
     const tRows = MODES.map(m => {
       const mRows = historyMap[m.id] || [];
-      if (!mRows.length) return `<tr><td style="color:${m.color}">${m.label}</td><td>0</td><td>—</td><td>—</td><td>—</td><td>—</td><td>0:00.0</td></tr>`;
+      const bRows = qHist[m.id] || [];
+      const benchAvg = bRows.length ? Math.round(bRows.reduce((s, r) => s + (r.wpm || 0), 0) / bRows.length) : null;
+      if (!mRows.length) {
+        const bTxt = benchAvg != null ? `${benchAvg} WPM` : "—";
+        return `<tr><td style="color:${m.color}">${m.label}</td><td>0</td><td>—</td><td>—</td><td>—</td><td>—</td><td>0:00.0</td><td style="color:var(--muted)">${bTxt}</td></tr>`;
+      }
       const mAvgWpm = Math.round(mRows.reduce((s, r) => s + (r.wpm || 0), 0) / mRows.length);
       const mMax10 = Math.max(...mRows.map(r => r.maxWpm10 || 0));
       const mAvgAcc = Math.round(mRows.reduce((s, r) => s + (r.acc || 0), 0) / mRows.length);
       const mErrs = mRows.reduce((s, r) => s + (r.errs || 0), 0);
       const mTime = mRows.reduce((s, r) => s + (r.timeMs || 0), 0);
-      return `<tr><td style="color:${m.color};font-weight:700">${m.label}</td><td>${mRows.length}</td><td>${mAvgWpm}</td><td style="color:var(--num)">${mMax10}</td><td>${mAvgAcc}%</td><td style="color:var(--bad)">${mErrs}</td><td>${formatTime(mTime)}</td></tr>`;
+      let vsBench = "—";
+      if (device === "charybdis" && benchAvg) {
+        const pct = Math.round((mAvgWpm / benchAvg) * 100);
+        const col = pct >= 95 ? "var(--ok)" : pct >= 75 ? "var(--num)" : "var(--bad)";
+        vsBench = `<span style="color:${col}">${pct}%</span> <span style="color:var(--muted)">(${benchAvg})</span>`;
+      } else if (device === "qwerty") {
+        vsBench = `<span style="color:var(--muted)">Benchmark</span>`;
+      }
+      return `<tr><td style="color:${m.color};font-weight:700">${m.label}</td><td>${mRows.length}</td><td>${mAvgWpm}</td><td style="color:var(--num)">${mMax10}</td><td>${mAvgAcc}%</td><td style="color:var(--bad)">${mErrs}</td><td>${formatTime(mTime)}</td><td>${vsBench}</td></tr>`;
     }).join("");
-    $("categorySummary").innerHTML = `<table class="history-table"><thead><tr><th>Category</th><th>Runs</th><th>Avg WPM</th><th>Max (10c)</th><th>Avg Acc</th><th>Errors</th><th>Time</th></tr></thead><tbody>${tRows}</tbody></table>`;
+    $("categorySummary").innerHTML = `<table class="history-table"><thead><tr><th>Category</th><th>Runs</th><th>Avg WPM</th><th>Max (10c)</th><th>Avg Acc</th><th>Errors</th><th>Time</th><th>vs QWERTY</th></tr></thead><tbody>${tRows}</tbody></table>`;
   }
 
   function formatTime(ms) {
@@ -1758,6 +1810,17 @@
     save(); updateStats();
     if (showingStats) renderGlobalStats();
     $("stage").focus();
+  };
+
+  $("deviceSelect").value = device;
+  $("deviceSelect").onchange = e => {
+    device = e.target.value === "qwerty" ? "qwerty" : "charybdis";
+    loadDeviceRefs();
+    layerStats = savedLayerStats;
+    save();
+    updateStats();
+    if (showingStats) renderGlobalStats();
+    else startDrill();
   };
 
   document.addEventListener("keydown", onKeyDown, true);
