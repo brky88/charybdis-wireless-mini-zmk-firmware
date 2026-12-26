@@ -8,6 +8,7 @@ Open [index.html](index.html) directly in any modern browser (no server, npm, or
 
 ## Drill Modes
 
+### Layer-Specific (7)
 - **SYM Layer** — symbols, brackets, and code snippets (`hold K37 SYM`).
 - **NUM Layer** — digits, IPs, dates, and math (`hold K38 BS`).
 - **F-Keys (NUM)** — `F1–F12` capture (`hold K38 BS + Left Shift`).
@@ -15,7 +16,12 @@ Open [index.html](index.html) directly in any modern browser (no server, npm, or
 - **Combos & Click** — `X+C` Left, `X+V` Middle, `C+V` Right click pad, plus `G+H` Caps Word.
 - **Home-Row Mods** — opposite-hand `Ctrl`, `Shift`, and `Alt` chords (`A/S/D/F`, `J/K/L/;`).
 - **Macros & Code** — `~/`, ```` ``` ````, `sudo !!`, `LGTM - APPROVED!`, `git commit -am WIP`.
-- **Mixed Real** — realistic lines combining `BASE`, `NUM`, and `SYM`.
+
+### Practical Typing
+- **Calculator** — arithmetic, totals, percentages, and currency mixing `NUM`, `SYM`, and `BASE`.
+- **Coding** — realistic JS/TS, Rust, Python, and shell lines across `BASE`, `NUM`, and `SYM`.
+- **Typing (lc)** — lowercase-only English prose for pure base-layer flow and rhythm.
+- **Typing (Caps)** — English sentences with capitalization and punctuation for Shift / home-row mod practice.
 
 ## Metrics
 

@@ -83,6 +83,24 @@
       align-items: center;
     }
 
+    .mode-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mode-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .mode-group-label {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      min-width: 68px;
+    }
     .modes {
       display: flex;
       flex-wrap: wrap;
@@ -348,7 +366,16 @@
       </div>
     </header>
 
-    <div class="modes" id="modes"></div>
+    <div class="mode-groups">
+      <div class="mode-group">
+        <span class="mode-group-label">Layers</span>
+        <div class="modes" id="modesLayer"></div>
+      </div>
+      <div class="mode-group">
+        <span class="mode-group-label">Practical</span>
+        <div class="modes" id="modesPractical"></div>
+      </div>
+    </div>
 
     <div class="stats">
       <div class="stat"><div class="stat-label">WPM</div><div class="stat-val" id="sWpm">0</div></div>
@@ -471,14 +498,20 @@
   };
 
   const MODES = [
-    { id:"sym",    label:"SYM Layer",    color:LAYER_COLORS.SYM,    type:"text" },
-    { id:"num",    label:"NUM Layer",    color:LAYER_COLORS.NUM,    type:"text" },
-    { id:"fkeys",  label:"F-Keys (NUM)", color:LAYER_COLORS.NUM,    type:"keys" },
-    { id:"nav",    label:"NAV Arrows",   color:LAYER_COLORS.NAV,    type:"keys" },
-    { id:"combo",  label:"Combos & Click", color:LAYER_COLORS.COMBO, type:"action" },
-    { id:"hrm",    label:"Home-Row Mods", color:LAYER_COLORS.HRM,   type:"keys" },
-    { id:"macros", label:"Macros & Code", color:LAYER_COLORS.EXTRAS, type:"text" },
-    { id:"mixed",  label:"Mixed Real",   color:LAYER_COLORS.BASE,   type:"text" }
+    // 7 layer-specific modes
+    { id:"sym",       group:"layer",     label:"SYM Layer",      color:LAYER_COLORS.SYM,    type:"text" },
+    { id:"num",       group:"layer",     label:"NUM Layer",      color:LAYER_COLORS.NUM,    type:"text" },
+    { id:"fkeys",     group:"layer",     label:"F-Keys (NUM)",   color:LAYER_COLORS.NUM,    type:"keys" },
+    { id:"nav",       group:"layer",     label:"NAV Arrows",     color:LAYER_COLORS.NAV,    type:"keys" },
+    { id:"combo",     group:"layer",     label:"Combos & Click", color:LAYER_COLORS.COMBO,  type:"action" },
+    { id:"hrm",       group:"layer",     label:"Home-Row Mods",  color:LAYER_COLORS.HRM,    type:"keys" },
+    { id:"macros",    group:"layer",     label:"Macros & Code",  color:LAYER_COLORS.EXTRAS, type:"text" },
+
+    // Practical typing modes
+    { id:"calc",      group:"practical", label:"Calculator",     color:LAYER_COLORS.NUM,    type:"text" },
+    { id:"code",      group:"practical", label:"Coding",         color:LAYER_COLORS.SYM,    type:"text" },
+    { id:"text_lc",   group:"practical", label:"Typing (lc)",    color:LAYER_COLORS.BASE,   type:"text" },
+    { id:"text_caps", group:"practical", label:"Typing (Caps)",  color:LAYER_COLORS.SCROLL, type:"text" }
   ];
 
   const TEXT_DRILLS = {
@@ -503,11 +536,53 @@
       "sudo !! git commit -am WIP LGTM - APPROVED!",
       "~/dev/app/src/index.ts:42 -> (ok && ready)"
     ],
-    mixed: [
-      "const port = 8080; const url = ~/api/v1/items?id=42;",
-      "if (err != null) { log(err.code, 500); return; }",
-      "for (let i = 0; i < 12; i++) { sum += arr[i]; }",
-      "ssh admin@10.0.0.5 -p 2222 # primary node"
+    calc: [
+      "125.50 + 49.95 - 15.00 = 160.45",
+      "(480 * 1.10) / 12 = 44.00",
+      "2,450 + 1,380 - 620 = 3,210",
+      "$89.99 * 3 + $12.50 = $282.47",
+      "75% of 1200 = 900; 1200 - 900 = 300",
+      "(192 + 168) * 2 = 720 / 4 = 180",
+      "15.75 * 40 = 630.00; 630 * 0.8 = 504",
+      "2048 / 64 = 32; 32 * 16 = 512",
+      "(100 - 15) * 0.25 = 21.25",
+      "1024 + 512 + 256 + 128 = 1920"
+    ],
+    code: [
+      "const port = 8080; const host = 127.0.0.1;",
+      "if (err != null && code >= 400) { return false; }",
+      "for (let i = 0; i < items.length; i++) { sum += i; }",
+      "fn clamp(v: f32, lo: f32, hi: f32) -> f32 { v }",
+      "const map = { ok: true, id: 42, tags: [a, b] };",
+      "export async function fetchAll(url: string) {}",
+      "git diff --stat HEAD~1 | grep -E (ts|js|md)$",
+      "const out = arr.filter(x => x > 0).map(x => x * 2);",
+      "def scale(n: int, factor: float = 1.5) -> float:",
+      "ssh -p 2222 admin@10.0.0.5 # deploy worker",
+      "while (n > 0) { res = res + (n % 10); n = n / 10; }",
+      "const cfg = { retry: 3, timeout: 5000, tls: true };"
+    ],
+    text_lc: [
+      "the quick brown fox jumps over the lazy dog while keeping steady rhythm across both hands",
+      "muscle memory grows faster when you focus on smooth timing instead of rushing each word",
+      "small daily sessions build lasting comfort on a compact split keyboard without hand strain",
+      "keep your fingers relaxed near the home row and let each thumb find its layer naturally",
+      "accuracy comes first and speed follows once every reach feels calm and predictable",
+      "good posture and light key presses make long typing sessions feel easy and effortless",
+      "practice common letter pairs until they flow together as a single fluid motion",
+      "notice which transitions slow you down and spend extra time refining those patterns",
+      "short breaks keep your hands fresh and help your brain lock in new movement habits",
+      "moving between both halves feels seamless once opposite hand chords become automatic"
+    ],
+    text_caps: [
+      "The quick brown fox jumps over the lazy dog. Focus on clean Shift holds and steady rhythm!",
+      "Every compact split keyboard rewards calm accuracy first; speed arrives naturally with practice.",
+      "Can you switch smoothly between uppercase letters, commas, and periods without looking down?",
+      "Good habits matter: relax your shoulders, hover over the home row, and keep each press light.",
+      "Today I practiced on the Charybdis Mini, checking accuracy, layer switches, and opposite-hand Shift.",
+      "Great typing feels effortless. Short, focused sessions beat marathon drills every single time!",
+      "When you miss a key, slow down just enough to land the next three words cleanly.",
+      "Consistency builds confidence: keep your eyes on the prompt and trust your thumbs to navigate."
     ]
   };
 
@@ -643,15 +718,17 @@
   }
 
   function renderModes() {
-    const wrap = $("modes");
-    wrap.innerHTML = "";
+    const layerWrap = $("modesLayer");
+    const pracWrap = $("modesPractical");
+    layerWrap.innerHTML = "";
+    pracWrap.innerHTML = "";
     MODES.forEach(m => {
       const b = document.createElement("button");
       b.textContent = m.label;
       b.style.setProperty("--accent", m.color);
       if (m.id === mode) b.classList.add("active");
       b.onclick = () => { mode = m.id; renderModes(); startDrill(); };
-      wrap.appendChild(b);
+      (m.group === "practical" ? pracWrap : layerWrap).appendChild(b);
     });
   }
 
