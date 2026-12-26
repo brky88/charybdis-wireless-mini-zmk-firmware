@@ -27,6 +27,9 @@ internal sealed class LayerPeek : Form
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool DestroyIcon(IntPtr handle);
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
@@ -134,6 +137,20 @@ internal sealed class LayerPeek : Form
         {
             e.TextColor = text;
             base.OnRenderItemText(e);
+            ToolStripMenuItem item = e.Item as ToolStripMenuItem;
+            if (item != null && item.Checked)
+            {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                float cy = item.Height / 2f;
+                using (SolidBrush dot = new SolidBrush(text))
+                    e.Graphics.FillEllipse(dot, 13f, cy - 3f, 6f, 6f);
+            }
+        }
+
+        protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
+        {
+            e.ArrowColor = text;
+            base.OnRenderArrow(e);
         }
 
         protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
@@ -364,6 +381,8 @@ internal sealed class LayerPeek : Form
     {
         settings.HideOnDeactivate = !settings.HideOnDeactivate;
         SaveSettings(settings);
+        if (settings.HideOnDeactivate && Visible && GetForegroundWindow() != Handle)
+            Hide();
     }
 
     private void ApplyScaleAndCenter()
@@ -456,6 +475,9 @@ internal sealed class LayerPeek : Form
                 if (!RegisterHotKey(handle, HotkeyId, Alt | Control | NoRepeat, (uint)Keys.K))
                     throw new InvalidOperationException("Ctrl+Alt+K is unavailable. Layer Peek may already be running, or another app may be using the shortcut. Windows error: " + Marshal.GetLastWin32Error());
 
+                Padding itemPad = new Padding(26, 4, 16, 4);
+                bool closingForAction = false;
+
                 ContextMenuStrip menu = new ContextMenuStrip();
                 menu.ShowImageMargin = false;
                 menu.Padding = new Padding(0, 5, 0, 5);
@@ -463,60 +485,102 @@ internal sealed class LayerPeek : Form
 
                 ToolStripMenuItem toggleItem = new ToolStripMenuItem("Show / Hide (Ctrl+Alt+K)");
                 toggleItem.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
-                toggleItem.Padding = new Padding(10, 4, 14, 4);
-                toggleItem.Click += delegate { window.Toggle(); };
+                toggleItem.Padding = itemPad;
+                toggleItem.Click += delegate
+                {
+                    closingForAction = true;
+                    window.Toggle();
+                    menu.Close();
+                };
 
                 ToolStripSeparator sep1 = new ToolStripSeparator();
                 sep1.Padding = new Padding(0, 2, 0, 2);
 
                 // Scale submenu
                 ToolStripMenuItem scaleMenu = new ToolStripMenuItem("Scale");
-                scaleMenu.Padding = new Padding(10, 4, 14, 4);
+                scaleMenu.Padding = itemPad;
                 ToolStripDropDownMenu scaleDropDown = CreateStyledSubMenu(scaleMenu);
                 ToolStripMenuItem[] scaleItems = new ToolStripMenuItem[ScaleOptions.Length];
+
+                // Opacity submenu
+                ToolStripMenuItem opacityMenu = new ToolStripMenuItem("Opacity");
+                opacityMenu.Padding = itemPad;
+                ToolStripDropDownMenu opacityDropDown = CreateStyledSubMenu(opacityMenu);
+                ToolStripMenuItem[] opacityItems = new ToolStripMenuItem[OpacityOptions.Length];
+
+                ToolStripMenuItem autoHideItem = new ToolStripMenuItem("Auto-hide on click outside");
+                autoHideItem.Padding = itemPad;
+
+                ToolStripMenuItem startupItem = new ToolStripMenuItem("Start with Windows");
+                startupItem.Padding = itemPad;
+
+                Action refreshLabels = delegate
+                {
+                    scaleMenu.Text = "Scale (" + window.settings.ScalePercent + "%)";
+                    opacityMenu.Text = "Opacity (" + window.settings.OpacityPercent + "%)";
+                    autoHideItem.Checked = window.settings.HideOnDeactivate;
+                    startupItem.Checked = IsStartupEnabled();
+                    foreach (ToolStripMenuItem si in scaleItems)
+                        si.Checked = ((int)si.Tag) == window.settings.ScalePercent;
+                    foreach (ToolStripMenuItem oi in opacityItems)
+                        oi.Checked = ((int)oi.Tag) == window.settings.OpacityPercent;
+                    menu.Invalidate(true);
+                    scaleDropDown.Invalidate(true);
+                    opacityDropDown.Invalidate(true);
+                };
+
                 for (int i = 0; i < ScaleOptions.Length; i++)
                 {
                     int pct = ScaleOptions[i];
                     ToolStripMenuItem item = new ToolStripMenuItem(pct + "%");
-                    item.Padding = new Padding(10, 4, 14, 4);
+                    item.Padding = itemPad;
                     item.Tag = pct;
-                    item.Click += delegate { window.SetScalePercent(pct); };
+                    item.Click += delegate
+                    {
+                        window.SetScalePercent(pct);
+                        refreshLabels();
+                    };
                     scaleItems[i] = item;
                     scaleDropDown.Items.Add(item);
                 }
 
-                // Opacity submenu
-                ToolStripMenuItem opacityMenu = new ToolStripMenuItem("Opacity");
-                opacityMenu.Padding = new Padding(10, 4, 14, 4);
-                ToolStripDropDownMenu opacityDropDown = CreateStyledSubMenu(opacityMenu);
-                ToolStripMenuItem[] opacityItems = new ToolStripMenuItem[OpacityOptions.Length];
                 for (int i = 0; i < OpacityOptions.Length; i++)
                 {
                     int pct = OpacityOptions[i];
                     ToolStripMenuItem item = new ToolStripMenuItem(pct + "%");
-                    item.Padding = new Padding(10, 4, 14, 4);
+                    item.Padding = itemPad;
                     item.Tag = pct;
-                    item.Click += delegate { window.SetOpacityPercent(pct); };
+                    item.Click += delegate
+                    {
+                        window.SetOpacityPercent(pct);
+                        refreshLabels();
+                    };
                     opacityItems[i] = item;
                     opacityDropDown.Items.Add(item);
                 }
 
-                // Auto-hide toggle
-                ToolStripMenuItem autoHideItem = new ToolStripMenuItem("Auto-hide on click outside");
-                autoHideItem.Padding = new Padding(10, 4, 14, 4);
-                autoHideItem.Click += delegate { window.ToggleHideOnDeactivate(); };
+                autoHideItem.Click += delegate
+                {
+                    window.ToggleHideOnDeactivate();
+                    refreshLabels();
+                };
 
-                // Start with Windows toggle
-                ToolStripMenuItem startupItem = new ToolStripMenuItem("Start with Windows");
-                startupItem.Padding = new Padding(10, 4, 14, 4);
-                startupItem.Click += delegate { SetStartupEnabled(!IsStartupEnabled()); };
+                startupItem.Click += delegate
+                {
+                    SetStartupEnabled(!IsStartupEnabled());
+                    refreshLabels();
+                };
 
                 ToolStripSeparator sep2 = new ToolStripSeparator();
                 sep2.Padding = new Padding(0, 2, 0, 2);
 
                 ToolStripMenuItem exitItem = new ToolStripMenuItem("Exit Layer Peek");
-                exitItem.Padding = new Padding(10, 4, 14, 4);
-                exitItem.Click += delegate { window.RequestExit(); };
+                exitItem.Padding = itemPad;
+                exitItem.Click += delegate
+                {
+                    closingForAction = true;
+                    window.RequestExit();
+                };
 
                 menu.Items.Add(toggleItem);
                 menu.Items.Add(sep1);
@@ -527,32 +591,37 @@ internal sealed class LayerPeek : Form
                 menu.Items.Add(sep2);
                 menu.Items.Add(exitItem);
 
+                // Keep menus open when toggling options; close normally on click-outside/Esc or action items.
+                scaleDropDown.Closing += delegate (object s, ToolStripDropDownClosingEventArgs e)
+                {
+                    if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked)
+                        e.Cancel = true;
+                };
+                opacityDropDown.Closing += delegate (object s, ToolStripDropDownClosingEventArgs e)
+                {
+                    if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked)
+                        e.Cancel = true;
+                };
+                menu.Closing += delegate (object s, ToolStripDropDownClosingEventArgs e)
+                {
+                    if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked && !closingForAction)
+                        e.Cancel = true;
+                    closingForAction = false;
+                };
+
                 scaleDropDown.Opening += delegate
                 {
-                    foreach (ToolStripMenuItem item in scaleItems)
-                    {
-                        int pct = (int)item.Tag;
-                        item.Text = (pct == window.settings.ScalePercent ? "●  " : "    ") + pct + "%";
-                    }
+                    refreshLabels();
                     ApplyModernMenuTheme(scaleDropDown);
                 };
-
                 opacityDropDown.Opening += delegate
                 {
-                    foreach (ToolStripMenuItem item in opacityItems)
-                    {
-                        int pct = (int)item.Tag;
-                        item.Text = (pct == window.settings.OpacityPercent ? "●  " : "    ") + pct + "%";
-                    }
+                    refreshLabels();
                     ApplyModernMenuTheme(opacityDropDown);
                 };
-
                 menu.Opening += delegate
                 {
-                    scaleMenu.Text = "Scale (" + window.settings.ScalePercent + "%)";
-                    opacityMenu.Text = "Opacity (" + window.settings.OpacityPercent + "%)";
-                    autoHideItem.Text = (window.settings.HideOnDeactivate ? "●  " : "    ") + "Auto-hide on click outside";
-                    startupItem.Text = (IsStartupEnabled() ? "●  " : "    ") + "Start with Windows";
+                    refreshLabels();
                     ApplyModernMenuTheme(menu);
                 };
                 ApplyModernMenuTheme(menu);
