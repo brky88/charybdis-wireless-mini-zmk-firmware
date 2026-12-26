@@ -447,6 +447,10 @@
         <span class="mode-group-label">Practical</span>
         <div class="modes" id="modesPractical"></div>
       </div>
+      <div class="mode-group" id="typingSubRow" style="display:none">
+        <span class="mode-group-label">Text Mode</span>
+        <div class="modes" id="modesTypingSub"></div>
+      </div>
     </div>
 
     <div class="stats">
@@ -727,6 +731,7 @@
   let historyMap = persisted.historyMap || {};
 
   let mode = "sym";
+  let typingSub = "real";
   let showGuide = true;
   let promptText = "";
   let idx = 0;
@@ -948,6 +953,21 @@
       b.onclick = () => { mode = m.id; renderModes(); startDrill(); };
       (m.group === "practical" ? pracWrap : layerWrap).appendChild(b);
     });
+
+    const isTyping = mode === "text_lc" || mode === "text_caps";
+    $("typingSubRow").style.display = isTyping ? "flex" : "none";
+    const subWrap = $("modesTypingSub");
+    subWrap.innerHTML = "";
+    if (isTyping) {
+      TYPING_SUBMODES.forEach(sm => {
+        const b = document.createElement("button");
+        b.textContent = sm.label;
+        b.style.setProperty("--accent", sm.color);
+        if (sm.id === typingSub) b.classList.add("active");
+        b.onclick = () => { typingSub = sm.id; renderModes(); startDrill(); };
+        subWrap.appendChild(b);
+      });
+    }
   }
 
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
@@ -980,20 +1000,49 @@
   const SYM_TOKS = ["~","$","^","&","+","[","]","%","\\","_","<",">","`","-","(",")","*","|","#","{","}","@","/","=","!=","==","=>","->",">=","<=","&&","||"];
   const GIT_MSGS = ["WIP","fix typo","update map","add tests","clean up","sync docs","refactor"];
 
+  const TYPING_SUBMODES = [
+    { id:"common",      label:"Common",      color:LAYER_COLORS.SYM },
+    { id:"real",        label:"Real World",  color:LAYER_COLORS.EXTRAS },
+    { id:"challenging", label:"Challenging", color:LAYER_COLORS.GAME }
+  ];
+
+  const PHRASE_BANKS = {
+    common: {
+      subj: ["we","you","they","most people","good teams","our team","the group","each person","every user","the best players"],
+      verb: ["can make","should keep","will find","want to build","need to check","like to hold","work to move","start to feel","plan to take","try to stay"],
+      obj:  ["a clean start","the right flow","a quick note","the same pace","each small step","a good habit","this simple line","more clear time","their own way","the next part"],
+      tail: ["with calm focus","for the first time","from day to day","when things move fast","after a short break","before the long week","while keeping it light","without looking down","until it feels easy","so every word flows"]
+    },
+    real: {
+      subj: ["the developer","our morning note","a calm habit","the split keyboard","an early coffee","every quick sprint","a clear checklist","the small update","your steady rhythm","the open project"],
+      verb: ["improves","tracks","updates","guides","shapes","simplifies","supports","connects","measures","rewards"],
+      obj:  ["how fast you switch layers","your daily typing accuracy","every home-row chord","the overall workflow","each short practice run","the latest keymap layout","smooth hand transitions","clear focus across tasks","consistent muscle memory","your natural reading speed"],
+      tail: ["during busy afternoons","without slowing you down","even on longer drafts","across every coding session","once the timing clicks","before you ship the build","when switching between apps","while keeping errors low","with less finger fatigue","as confidence builds up"]
+    },
+    challenging: {
+      subj: ["the quizzical sphinx","an awkward sequence","a cryptic labyrinth","the rhythmic drummer","that subtle mnemonic","an impromptu query","each unusual excerpt","the synchronized queue","a jagged zigzag path","the stubborn bureaucracy"],
+      verb: ["squeezed through","juxtaposed","scheduled","guaranteed","scrutinized","overwhelmed","acquainted","acknowledged","maneuvered past","triumphed over"],
+      obj:  ["a perplexing hierarchy","the twelfth occurrence","every parallel bracket","that ghastly fjord crossing","an asymmetric glyph","the oxygen cylinder","a chaotic vacuum seal","this vexing puzzle box","the quirky proxy server","our fragile equilibrium"],
+      tail: ["beneath a zephyr breeze","despite twisted knuckles","without sacrificing accuracy","through dense complexity","while dodging double letters","amid bizarre punctuation","under tight time pressure","with razor-sharp precision","across tricky finger rolls","even at maximum velocity"]
+    }
+  };
+
   function randSentence(withCaps = false) {
-    const len = randInt(8, 13);
-    const words = Array.from({ length: len }, () => pick(WORDS));
-    if (!withCaps) return words.join(" ");
-    words[0] = cap(words[0]);
-    if (Math.random() < 0.45 && len > 5) {
-      const p = randInt(2, len - 3);
-      words[p] += pick([",", ";", ":", ","]);
+    const bank = PHRASE_BANKS[typingSub] || PHRASE_BANKS.real;
+    let s = `${pick(bank.subj)} ${pick(bank.verb)} ${pick(bank.obj)} ${pick(bank.tail)}`;
+    if (!withCaps) return s.toLowerCase();
+    s = cap(s);
+    if (Math.random() < 0.45) {
+      const parts = s.split(" ");
+      const p = randInt(2, Math.max(2, parts.length - 4));
+      parts[p] += pick([",", ";", ":"]);
+      s = parts.join(" ");
     }
-    if (Math.random() < 0.35 && len > 4) {
-      const p = randInt(1, len - 2);
-      words[p] = pick(["don't","can't","it's","we're","you'll","that's","isn't","won't"]);
+    if (Math.random() < 0.3) {
+      s += pick(["; it's real.", ", don't rush!", ", won't you?", "."]);
+      return s;
     }
-    return words.join(" ") + pick([".",".","!","?"]);
+    return s + pick([".", ".", "!", "?"]);
   }
 
   function generateDrill(m) {
