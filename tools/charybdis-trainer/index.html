@@ -920,13 +920,14 @@
   let persisted = {};
   try { persisted = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch {}
 
-  const emptyBucket = () => ({ bestWpm: 0, bestMaxWpm10: 0, weakMap: {}, historyMap: {}, keyStatsByMode: {}, layerStats: {} });
+  const emptyBucket = () => ({ bestWpm: 0, bestMaxWpm10: 0, bestStreak: 0, weakMap: {}, historyMap: {}, keyStatsByMode: {}, layerStats: {} });
   let devices = persisted.devices || {};
   // Migrate legacy single-profile data into "charybdis"
   if (!devices.charybdis) {
     devices.charybdis = {
       bestWpm: persisted.bestWpm || 0,
       bestMaxWpm10: persisted.bestMaxWpm10 || 0,
+      bestStreak: persisted.bestStreak || 0,
       weakMap: persisted.weakMap || {},
       historyMap: persisted.historyMap || {},
       keyStatsByMode: persisted.keyStatsByMode || {},
@@ -936,13 +937,14 @@
   if (!devices.qwerty) devices.qwerty = emptyBucket();
 
   let device = persisted.device === "qwerty" ? "qwerty" : "charybdis";
-  let bestWpm, bestMaxWpm10, weakMap, historyMap, keyStatsByMode, savedLayerStats;
+  let bestWpm, bestMaxWpm10, bestStreakAll, weakMap, historyMap, keyStatsByMode, savedLayerStats;
 
   function loadDeviceRefs() {
     if (!devices[device]) devices[device] = emptyBucket();
     const b = devices[device];
     bestWpm = b.bestWpm || 0;
     bestMaxWpm10 = b.bestMaxWpm10 || 0;
+    bestStreakAll = b.bestStreak || 0;
     weakMap = b.weakMap || (b.weakMap = {});
     historyMap = b.historyMap || (b.historyMap = {});
     keyStatsByMode = b.keyStatsByMode || (b.keyStatsByMode = {});
@@ -962,6 +964,7 @@
   let totalHits = 0;
   let totalMiss = 0;
   let streak = 0;
+  let drillBestStreak = 0;
   let startTime = 0;
   let elapsedMs = 0;
   let timerHandle = null;
@@ -980,6 +983,7 @@
     if (devices[device]) {
       devices[device].bestWpm = bestWpm;
       devices[device].bestMaxWpm10 = bestMaxWpm10;
+      devices[device].bestStreak = bestStreakAll;
       devices[device].weakMap = weakMap;
       devices[device].historyMap = historyMap;
       devices[device].keyStatsByMode = keyStatsByMode;
@@ -1056,6 +1060,7 @@
     const avgWpm = attempts ? Math.round(rows.reduce((s, r) => s + (r.wpm || 0), 0) / attempts) : 0;
     const topWpm = attempts ? Math.max(...rows.map(r => r.wpm || 0)) : 0;
     const top10 = attempts ? Math.max(...rows.map(r => r.maxWpm10 || 0)) : 0;
+    const topStreak = attempts ? Math.max(...rows.map(r => r.bestStreak || 0)) : 0;
     const avgAcc = attempts ? Math.round(rows.reduce((s, r) => s + (r.acc || 0), 0) / attempts) : 0;
     const totalErrs = rows.reduce((s, r) => s + (r.errs || 0), 0);
     const swRows = rows.filter(r => r.switchMs != null);
@@ -1067,6 +1072,7 @@
       ["Avg WPM", avgWpm],
       ["Best WPM", topWpm],
       ["Max WPM (10c)", top10],
+      ["Best Streak", topStreak],
       ["Avg Accuracy", attempts ? avgAcc + "%" : "—"],
       ["Total Errors", totalErrs],
       ["Avg Switch", avgSw],
@@ -1152,6 +1158,7 @@
       }
       const mAvgWpm = Math.round(mRows.reduce((s, r) => s + (r.wpm || 0), 0) / mRows.length);
       const mMax10 = Math.max(...mRows.map(r => r.maxWpm10 || 0));
+      const mBestSt = Math.max(...mRows.map(r => r.bestStreak || 0));
       const mAvgAcc = Math.round(mRows.reduce((s, r) => s + (r.acc || 0), 0) / mRows.length);
       const mErrs = mRows.reduce((s, r) => s + (r.errs || 0), 0);
       const mTime = mRows.reduce((s, r) => s + (r.timeMs || 0), 0);
@@ -1163,21 +1170,22 @@
       } else if (device === "qwerty") {
         vsBench = `<span style="color:var(--muted)">Benchmark</span>`;
       }
-      return `<tr><td style="color:${m.color};font-weight:700">${m.label}</td><td>${mRows.length}</td><td>${mAvgWpm}</td><td style="color:var(--num)">${mMax10}</td><td>${mAvgAcc}%</td><td style="color:var(--bad)">${mErrs}</td><td>${formatTime(mTime)}</td><td>${vsBench}</td></tr>`;
+      return `<tr><td style="color:${m.color};font-weight:700">${m.label}</td><td>${mRows.length}</td><td>${mAvgWpm}</td><td style="color:var(--num)">${mMax10}</td><td style="color:var(--ok)">${mBestSt}</td><td>${mAvgAcc}%</td><td style="color:var(--bad)">${mErrs}</td><td>${formatTime(mTime)}</td><td>${vsBench}</td></tr>`;
     }).join("");
-    $("categorySummary").innerHTML = `<table class="history-table"><thead><tr><th>Category</th><th>Runs</th><th>Avg WPM</th><th>Max (10c)</th><th>Avg Acc</th><th>Errors</th><th>Time</th><th>vs QWERTY</th></tr></thead><tbody>${tRows}</tbody></table>`;
+    $("categorySummary").innerHTML = `<table class="history-table"><thead><tr><th>Category</th><th>Runs</th><th>Avg WPM</th><th>Max (10c)</th><th>Best Streak</th><th>Avg Acc</th><th>Errors</th><th>Time</th><th>vs QWERTY</th></tr></thead><tbody>${tRows}</tbody></table>`;
 
     renderCompareStats(targetModes);
   }
 
   function summarizeRows(rows) {
-    if (!rows.length) return { runs: 0, avgWpm: 0, bestWpm: 0, max10: 0, avgAcc: 0, errs: 0, avgSw: null, timeMs: 0 };
+    if (!rows.length) return { runs: 0, avgWpm: 0, bestWpm: 0, max10: 0, bestStreak: 0, avgAcc: 0, errs: 0, avgSw: null, timeMs: 0 };
     const swRows = rows.filter(r => r.switchMs != null);
     return {
       runs: rows.length,
       avgWpm: Math.round(rows.reduce((s, r) => s + (r.wpm || 0), 0) / rows.length),
       bestWpm: Math.max(...rows.map(r => r.wpm || 0)),
       max10: Math.max(...rows.map(r => r.maxWpm10 || 0)),
+      bestStreak: Math.max(...rows.map(r => r.bestStreak || 0)),
       avgAcc: Math.round(rows.reduce((s, r) => s + (r.acc || 0), 0) / rows.length),
       errs: rows.reduce((s, r) => s + (r.errs || 0), 0),
       avgSw: swRows.length ? Math.round(swRows.reduce((s, r) => s + r.switchMs, 0) / swRows.length) : null,
@@ -1225,6 +1233,7 @@
     $("compareKpis").innerHTML = [
       card("Avg WPM", cs.runs ? cs.avgWpm : "—", qs.runs ? qs.avgWpm : "—", `${fmtPct(cs.avgWpm, qs.avgWpm)} ${fmtDiff(cs.avgWpm, qs.avgWpm)}`),
       card("Max WPM (10c)", cs.runs ? cs.max10 : "—", qs.runs ? qs.max10 : "—", `${fmtPct(cs.max10, qs.max10)} ${fmtDiff(cs.max10, qs.max10)}`),
+      card("Best Streak", cs.runs ? cs.bestStreak : "—", qs.runs ? qs.bestStreak : "—", fmtDiff(cs.bestStreak, qs.bestStreak)),
       card("Avg Accuracy", cs.runs ? cs.avgAcc + "%" : "—", qs.runs ? qs.avgAcc + "%" : "—", fmtDiff(cs.avgAcc, qs.avgAcc, "%")),
       card("Total Runs", cs.runs, qs.runs, fmtDiff(cs.runs, qs.runs))
     ].join("");
@@ -1369,9 +1378,9 @@
       const when = dt.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
       const sw = r.switchMs != null ? `${r.switchMs} ms` : "—";
       const errs = r.errs != null ? r.errs : "—";
-      return `<tr><td>${when}</td><td><b style="color:var(--num)">${r.wpm}</b></td><td style="color:var(--num)">${r.maxWpm10 != null ? r.maxWpm10 : "—"}</td><td>${r.acc}%</td><td style="color:var(--bad)">${errs}</td><td>${formatTime(r.timeMs)}</td><td>${sw}</td></tr>`;
+      return `<tr><td>${when}</td><td><b style="color:var(--num)">${r.wpm}</b></td><td style="color:var(--num)">${r.maxWpm10 != null ? r.maxWpm10 : "—"}</td><td style="color:var(--ok)">${r.bestStreak != null ? r.bestStreak : "—"}</td><td>${r.acc}%</td><td style="color:var(--bad)">${errs}</td><td>${formatTime(r.timeMs)}</td><td>${sw}</td></tr>`;
     }).join("");
-    wrap.innerHTML = `<table class="history-table"><thead><tr><th>When</th><th>WPM</th><th>Max(10c)</th><th>Acc</th><th>Errors</th><th>Time</th><th>Switch Avg</th></tr></thead><tbody>${body}</tbody></table>`;
+    wrap.innerHTML = `<table class="history-table"><thead><tr><th>When</th><th>WPM</th><th>Max(10c)</th><th>Streak</th><th>Acc</th><th>Errors</th><th>Time</th><th>Switch Avg</th></tr></thead><tbody>${body}</tbody></table>`;
   }
 
   function recordLayer(layer, ok) {
@@ -1664,6 +1673,7 @@
     totalHits = 0;
     totalMiss = 0;
     streak = 0;
+    drillBestStreak = 0;
     startTime = 0;
     elapsedMs = 0;
     stopTimer();
@@ -1800,14 +1810,15 @@
     maxWpm10 = Math.max(maxWpm10, calcRolling10Max());
     if (wpm > bestWpm && wpm < 300) { bestWpm = wpm; }
     if (maxWpm10 > bestMaxWpm10 && maxWpm10 < 350) { bestMaxWpm10 = maxWpm10; }
+    if (drillBestStreak > bestStreakAll) { bestStreakAll = drillBestStreak; }
     const acc = totalHits + totalMiss ? Math.round((totalHits / (totalHits + totalMiss)) * 100) : 100;
     const avgSwNum = switchTimes.length ? Math.round(switchTimes.reduce((a,b)=>a+b,0) / switchTimes.length) : null;
     const avgSw = avgSwNum != null ? avgSwNum + " ms" : "—";
     if (!Array.isArray(historyMap[mode])) historyMap[mode] = [];
-    historyMap[mode].unshift({ ts: Date.now(), wpm, maxWpm10, acc, errs: totalMiss, timeMs: Math.round(elapsedMs), switchMs: avgSwNum });
+    historyMap[mode].unshift({ ts: Date.now(), wpm, maxWpm10, bestStreak: drillBestStreak, acc, errs: totalMiss, timeMs: Math.round(elapsedMs), switchMs: avgSwNum });
     if (historyMap[mode].length > 200) historyMap[mode].length = 200;
     save();
-    $("doneSummary").textContent = `Done! ${wpm} WPM (max 10c: ${maxWpm10}) · ${acc}% acc · ${formatTime(elapsedMs)} · Switch avg: ${avgSw}`;
+    $("doneSummary").textContent = `Done! ${wpm} WPM (10c: ${maxWpm10}) · streak: ${drillBestStreak} · ${acc}% acc · ${formatTime(elapsedMs)} · Switch avg: ${avgSw}`;
     $("doneBanner").classList.add("show");
     clearHighlights();
     updateStats();
@@ -1883,7 +1894,7 @@
       handleTiming(t.layer);
       recordLayer(t.layer, ok);
       if (ok) {
-        totalHits++; streak++; idx++;
+        totalHits++; streak++; if (streak > drillBestStreak) drillBestStreak = streak; idx++;
         flashPad(true);
         if (idx >= keySequence.length) finishDrill();
         else renderActionTarget();
@@ -1903,7 +1914,7 @@
           e.preventDefault();
           handleTiming("COMBO");
           recordLayer("COMBO", true);
-          totalHits++; streak++; idx++;
+          totalHits++; streak++; if (streak > drillBestStreak) drillBestStreak = streak; idx++;
           flashPad(true);
           if (idx >= keySequence.length) finishDrill();
           else renderActionTarget();
@@ -1932,7 +1943,7 @@
     handleTiming(info.layer);
 
     if (e.key === expected) {
-      totalHits++; streak++;
+      totalHits++; streak++; if (streak > drillBestStreak) drillBestStreak = streak;
       charTimes.push(now);
       const cur10 = calcRolling10Max();
       if (cur10 > maxWpm10) maxWpm10 = cur10;
@@ -1961,7 +1972,7 @@
     handleTiming("COMBO");
     recordLayer("COMBO", ok);
     if (ok) {
-      totalHits++; streak++; idx++;
+      totalHits++; streak++; if (streak > drillBestStreak) drillBestStreak = streak; idx++;
       flashPad(true);
       if (idx >= keySequence.length) finishDrill();
       else renderActionTarget();
@@ -2005,7 +2016,7 @@
     $("stage").focus();
   };
   $("resetStats").onclick = () => {
-    bestWpm = 0; bestMaxWpm10 = 0; weakMap = {}; historyMap = {}; keyStatsByMode = {};
+    bestWpm = 0; bestMaxWpm10 = 0; bestStreakAll = 0; weakMap = {}; historyMap = {}; keyStatsByMode = {};
     savedLayerStats = {}; layerStats = savedLayerStats;
     save(); updateStats();
     if (showingStats) renderGlobalStats();
