@@ -18,6 +18,79 @@ internal sealed class LayerPeek : Form
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool UnregisterHotKey(IntPtr window, int id);
 
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DestroyIcon(IntPtr handle);
+
+    private static Icon CreateCharybdisIcon()
+    {
+        using (Bitmap bmp = new Bitmap(32, 32))
+        using (Graphics g = Graphics.FromImage(bmp))
+        {
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            g.Clear(Color.Transparent);
+
+            using (SolidBrush body = new SolidBrush(Color.FromArgb(40, 40, 40)))
+            using (Pen border = new Pen(Color.FromArgb(235, 219, 178), 1.6f))
+            using (SolidBrush key = new SolidBrush(Color.FromArgb(131, 165, 152)))
+            using (SolidBrush ball = new SolidBrush(Color.FromArgb(254, 128, 25)))
+            using (SolidBrush highlight = new SolidBrush(Color.FromArgb(250, 189, 47)))
+            {
+                // Left half (angled split outline)
+                PointF[] leftHalf =
+                {
+                    new PointF(1.5f, 9f),
+                    new PointF(12.5f, 6.5f),
+                    new PointF(14.5f, 18.5f),
+                    new PointF(9.5f, 24.5f),
+                    new PointF(2.5f, 21.5f)
+                };
+                g.FillPolygon(body, leftHalf);
+                g.DrawPolygon(border, leftHalf);
+
+                // Left key accents (3x2 minimal grid)
+                g.FillRectangle(key, 4f, 11f, 2.2f, 2.2f);
+                g.FillRectangle(key, 7.2f, 10.2f, 2.2f, 2.2f);
+                g.FillRectangle(key, 10.2f, 9.5f, 2.2f, 2.2f);
+                g.FillRectangle(key, 4.3f, 14.5f, 2.2f, 2.2f);
+                g.FillRectangle(key, 7.5f, 13.7f, 2.2f, 2.2f);
+                g.FillRectangle(key, 10.5f, 13f, 2.2f, 2.2f);
+
+                // Right half (angled split outline)
+                PointF[] rightHalf =
+                {
+                    new PointF(30.5f, 9f),
+                    new PointF(19.5f, 6.5f),
+                    new PointF(17.5f, 18.5f),
+                    new PointF(22.5f, 24.5f),
+                    new PointF(29.5f, 21.5f)
+                };
+                g.FillPolygon(body, rightHalf);
+                g.DrawPolygon(border, rightHalf);
+
+                // Right key accents
+                g.FillRectangle(key, 25.8f, 11f, 2.2f, 2.2f);
+                g.FillRectangle(key, 22.6f, 10.2f, 2.2f, 2.2f);
+                g.FillRectangle(key, 19.6f, 9.5f, 2.2f, 2.2f);
+
+                // Right-side Charybdis trackball
+                g.FillEllipse(ball, 19.2f, 14.2f, 8.2f, 8.2f);
+                g.FillEllipse(highlight, 21.1f, 15.8f, 2.4f, 2.4f);
+            }
+
+            IntPtr hIcon = bmp.GetHicon();
+            try
+            {
+                using (Icon temp = Icon.FromHandle(hIcon))
+                    return (Icon)temp.Clone();
+            }
+            finally
+            {
+                DestroyIcon(hIcon);
+            }
+        }
+    }
+
     private readonly Bitmap preview;
     private bool allowClose;
 
@@ -121,24 +194,27 @@ internal sealed class LayerPeek : Form
                 menu.Items.Add(new ToolStripSeparator());
                 menu.Items.Add("Exit Layer Peek", null, delegate { window.RequestExit(); });
 
-                tray.Icon = SystemIcons.Application;
-                tray.Text = "Layer Peek (Ctrl+Alt+K)";
-                tray.ContextMenuStrip = menu;
-                tray.DoubleClick += delegate { window.Toggle(); };
-                tray.Visible = true;
+                using (Icon trayIcon = CreateCharybdisIcon())
+                {
+                    tray.Icon = trayIcon;
+                    tray.Text = "Layer Peek (Ctrl+Alt+K)";
+                    tray.ContextMenuStrip = menu;
+                    tray.DoubleClick += delegate { window.Toggle(); };
+                    tray.Visible = true;
 
-                try
-                {
-                    // Do not supply a main form: WinForms would show it at startup.
-                    // Only Toggle() should size, position and show the popup.
-                    window.FormClosed += delegate { Application.ExitThread(); };
-                    Application.Run();
-                }
-                finally
-                {
-                    tray.Visible = false;
-                    menu.Dispose();
-                    UnregisterHotKey(handle, HotkeyId);
+                    try
+                    {
+                        // Do not supply a main form: WinForms would show it at startup.
+                        // Only Toggle() should size, position and show the popup.
+                        window.FormClosed += delegate { Application.ExitThread(); };
+                        Application.Run();
+                    }
+                    finally
+                    {
+                        tray.Visible = false;
+                        menu.Dispose();
+                        UnregisterHotKey(handle, HotkeyId);
+                    }
                 }
             }
         }
