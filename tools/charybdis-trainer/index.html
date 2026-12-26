@@ -1,0 +1,964 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Charybdis 3×6 Trainer</title>
+  <style>
+    :root {
+      --bg: #282828;
+      --surface: #2f2c2a;
+      --surface-2: #3c3836;
+      --key-bg: #1d2021;
+      --border: #504945;
+      --text: #ebdbb2;
+      --muted: #a89984;
+      --ok: #b8bb26;
+      --bad: #fb4934;
+      --base: #ebdbb2;
+      --num: #fabd2f;
+      --nav: #fe8019;
+      --sym: #b8bb26;
+      --game: #c84b59;
+      --extras: #83a598;
+      --slow: #b98be8;
+      --scroll: #ff80b5;
+      --mono: "JetBrainsMono Nerd Font", "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 20px 40px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1060px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.04em;
+      color: var(--text);
+    }
+    .brand span {
+      font-size: 11px;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 6px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .modes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    button {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    button:hover { background: var(--surface-2); }
+    button.active {
+      border-color: var(--accent, var(--num));
+      color: var(--accent, var(--num));
+      background: var(--key-bg);
+      font-weight: 700;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .stat-val {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      outline: none;
+    }
+    .stage:focus {
+      border-color: var(--extras);
+    }
+
+    .hint-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pill {
+      display: inline-block;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--key-bg);
+      background: var(--base);
+      margin-right: 6px;
+    }
+
+    .prompt {
+      font-size: 26px;
+      line-height: 1.65;
+      letter-spacing: 0.02em;
+      word-break: break-word;
+      user-select: none;
+      min-height: 86px;
+    }
+    .ch { color: var(--muted); padding: 0 1px; border-radius: 3px; }
+    .ch.done { color: var(--ok); }
+    .ch.err { color: var(--bad); background: rgba(251, 73, 52, 0.18); text-decoration: underline; }
+    .ch.cur {
+      color: var(--key-bg);
+      background: var(--cur-color, var(--text));
+      font-weight: 700;
+    }
+
+    .action-pad {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+      padding: 26px;
+      background: var(--key-bg);
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      text-align: center;
+      user-select: none;
+    }
+    .action-pad.show { display: flex; }
+    .action-pad .target-big {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .action-pad .target-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .action-pad.flash-ok { border-color: var(--ok); }
+    .action-pad.flash-bad { border-color: var(--bad); }
+
+    /* Mini Charybdis 3x6 visual guide */
+    .kb-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .kb-wrap.hidden { display: none; }
+    .kb-halves {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 28px;
+    }
+    .half {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(6, 48px);
+      gap: 5px;
+    }
+    .thumbs {
+      display: flex;
+      gap: 5px;
+      margin-top: 4px;
+    }
+    .thumbs.left { justify-content: flex-end; padding-right: 12px; }
+    .thumbs.right { justify-content: flex-start; padding-left: 12px; }
+
+    .key {
+      height: 40px;
+      background: var(--key-bg);
+      border: 1px solid var(--surface-2);
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      padding: 2px;
+      transition: border-color 0.08s, background 0.08s, color 0.08s;
+    }
+    .key.thumb { width: 64px; font-size: 10px; }
+    .key.hl-layer {
+      border-width: 2px;
+      border-color: var(--hl, var(--num));
+      color: var(--hl, var(--num));
+      font-weight: 700;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.06) inset;
+    }
+    .key.hl-key {
+      border-width: 2px;
+      border-color: var(--hl, var(--text));
+      background: var(--hl, var(--text));
+      color: var(--key-bg);
+      font-weight: 700;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-size: 12px;
+    }
+    .panel h3 {
+      margin: 0 0 8px 0;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .breakdown {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+      gap: 6px;
+    }
+    .bd-item {
+      background: var(--key-bg);
+      border: 1px solid var(--surface-2);
+      border-radius: 4px;
+      padding: 6px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .weak-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .weak-chip {
+      background: var(--key-bg);
+      border: 1px solid var(--bad);
+      color: var(--text);
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 11px;
+    }
+    .empty { color: var(--muted); }
+    .done-banner {
+      display: none;
+      background: var(--key-bg);
+      border: 1px solid var(--ok);
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 13px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .done-banner.show { display: flex; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>Charybdis 3×6 Trainer</h1>
+        <span>QWERTY · Prospector</span>
+      </div>
+      <div class="controls">
+        <button id="toggleGuide">Guide: ON</button>
+        <button id="newDrill">New Drill (Tab)</button>
+        <button id="resetStats">Reset Stats</button>
+      </div>
+    </header>
+
+    <div class="modes" id="modes"></div>
+
+    <div class="stats">
+      <div class="stat"><div class="stat-label">WPM</div><div class="stat-val" id="sWpm">0</div></div>
+      <div class="stat"><div class="stat-label">Accuracy</div><div class="stat-val" id="sAcc">100%</div></div>
+      <div class="stat"><div class="stat-label">Layer Switch Avg</div><div class="stat-val" id="sSwitch">—</div></div>
+      <div class="stat"><div class="stat-label">Streak</div><div class="stat-val" id="sStreak">0</div></div>
+      <div class="stat"><div class="stat-label">Best WPM</div><div class="stat-val" id="sBest">0</div></div>
+    </div>
+
+    <div class="stage" id="stage" tabindex="0">
+      <div class="hint-bar">
+        <div id="hintText">Click here or start typing.</div>
+        <div id="progressText">0 / 0</div>
+      </div>
+
+      <div class="prompt" id="prompt"></div>
+
+      <div class="action-pad" id="actionPad">
+        <div class="target-big" id="padTarget">—</div>
+        <div class="target-sub" id="padSub">—</div>
+      </div>
+
+      <div class="done-banner" id="doneBanner">
+        <span id="doneSummary">Drill complete.</span>
+        <button id="nextBtn">Next Drill (Enter)</button>
+      </div>
+    </div>
+
+    <div class="kb-wrap" id="kbWrap">
+      <div class="hint-bar">
+        <span>Physical key guide (live)</span>
+        <span id="guideLegend"></span>
+      </div>
+      <div class="kb-halves">
+        <div class="half" id="halfLeft"></div>
+        <div class="half" id="halfRight"></div>
+      </div>
+    </div>
+
+    <div class="footer-grid">
+      <div class="panel">
+        <h3>Per-layer accuracy (session)</h3>
+        <div class="breakdown" id="layerBreakdown"></div>
+      </div>
+      <div class="panel">
+        <h3>Weakest keys / actions (saved)</h3>
+        <div class="weak-list" id="weakList"><span class="empty">No misses yet.</span></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const LAYER_COLORS = {
+    BASE: "#ebdbb2",
+    NUM: "#fabd2f",
+    NAV: "#fe8019",
+    SYM: "#b8bb26",
+    GAME: "#c84b59",
+    EXTRAS: "#83a598",
+    SLOW: "#b98be8",
+    SCROLL: "#ff80b5",
+    HRM: "#d3869b",
+    COMBO: "#8ec07c"
+  };
+
+  // Key IDs 0..40 match config/keymaps/qwerty.keymap
+  const BASE_LABELS = [
+    "SRCH","Q","W","E","R","T",       "Y","U","I","O","P","GAME",
+    "TAB","A","S","D","F","G",        "H","J","K","L",";","DEL",
+    "CLIP","Z","X","C","V","B",       "N","M",",",".","?","/",
+    "ESC","SYM","BS",                 "ENT","SPC"
+  ];
+
+  // Physical position lookup for characters in BASE, NUM, SYM, and NAV
+  const CHAR_MAP = {
+    // BASE letters
+    q:[1,"BASE"], w:[2,"BASE"], e:[3,"BASE"], r:[4,"BASE"], t:[5,"BASE"],
+    y:[6,"BASE"], u:[7,"BASE"], i:[8,"BASE"], o:[9,"BASE"], p:[10,"BASE"],
+    a:[13,"BASE"], s:[14,"BASE"], d:[15,"BASE"], f:[16,"BASE"], g:[17,"BASE"],
+    h:[18,"BASE"], j:[19,"BASE"], k:[20,"BASE"], l:[21,"BASE"],
+    z:[25,"BASE"], x:[26,"BASE"], c:[27,"BASE"], v:[28,"BASE"], b:[29,"BASE"],
+    n:[30,"BASE"], m:[31,"BASE"],
+    " ":[40,"BASE"], "\n":[39,"BASE"],
+    ",":[32,"BASE"], ";":[22,"BASE"], ".":[33,"BASE"], ":":[33,"BASE","Shift"],
+    "?":[34,"BASE"], "!":[34,"BASE","Shift"], "/":[35,"BASE"],
+
+    // NUM (hold K38 BS)
+    "0":[39,"NUM"],
+    "1":[31,"NUM"], "2":[32,"NUM"], "3":[33,"NUM"],
+    "4":[19,"NUM"], "5":[20,"NUM"], "6":[21,"NUM"],
+    "7":[7,"NUM"],  "8":[8,"NUM"],  "9":[9,"NUM"],
+    "+":[6,"NUM"],  "-":[18,"NUM"], "=":[30,"NUM"],
+
+    // SYM (hold K37 SYM)
+    "~":[1,"SYM"],  "$":[2,"SYM"],  "^":[3,"SYM"],
+    "&":[6,"SYM"],  "[":[8,"SYM"],  "]":[9,"SYM"],  "%":[10,"SYM"], "\\":[11,"SYM"],
+    "_":[13,"SYM"], "<":[14,"SYM"], ">":[15,"SYM"],
+    "`":[18,"SYM"], "(":[20,"SYM"], ")":[21,"SYM"], "*":[22,"SYM"], "|":[23,"SYM"],
+    "#":[27,"SYM"], "{":[32,"SYM"], "}":[33,"SYM"], "@":[34,"SYM"],
+
+    // Quotes (not on SYM base map — standard shifted/punctuation note)
+    "'":[22,"BASE"], '"':[22,"BASE","Shift"]
+  };
+
+  const FKEY_POS = {
+    F1:31, F2:32, F3:33, F4:19, F5:20, F6:21,
+    F7:7, F8:8, F9:9, F10:10, F11:22, F12:34
+  };
+
+  const NAV_KEYS = {
+    ArrowLeft:  { pos:19, label:"←",  text:"Left Arrow" },
+    ArrowDown:  { pos:20, label:"↓",  text:"Down Arrow" },
+    ArrowUp:    { pos:21, label:"↑",  text:"Up Arrow" },
+    ArrowRight: { pos:22, label:"→",  text:"Right Arrow" },
+    Home:       { pos:31, label:"HOME", text:"Home" },
+    PageDown:   { pos:32, label:"PGDN", text:"Page Down" },
+    PageUp:     { pos:33, label:"PGUP", text:"Page Up" },
+    End:        { pos:34, label:"END",  text:"End" }
+  };
+
+  const MODES = [
+    { id:"sym",    label:"SYM Layer",    color:LAYER_COLORS.SYM,    type:"text" },
+    { id:"num",    label:"NUM Layer",    color:LAYER_COLORS.NUM,    type:"text" },
+    { id:"fkeys",  label:"F-Keys (NUM)", color:LAYER_COLORS.NUM,    type:"keys" },
+    { id:"nav",    label:"NAV Arrows",   color:LAYER_COLORS.NAV,    type:"keys" },
+    { id:"combo",  label:"Combos & Click", color:LAYER_COLORS.COMBO, type:"action" },
+    { id:"hrm",    label:"Home-Row Mods", color:LAYER_COLORS.HRM,   type:"keys" },
+    { id:"macros", label:"Macros & Code", color:LAYER_COLORS.EXTRAS, type:"text" },
+    { id:"mixed",  label:"Mixed Real",   color:LAYER_COLORS.BASE,   type:"text" }
+  ];
+
+  const TEXT_DRILLS = {
+    sym: [
+      "~ $ ^ & + [ ] % \\ _ < > ` - ( ) * | # { } @ /",
+      "() [] {} <> () [] {} <> -> => != == >= <=",
+      "if (x >= 0 && y < 10) { arr[i] = (a + b) * 2; }",
+      "const map = { id: 1, tag: [a, b], path: ~/dev };",
+      "user@host:~/proj$ echo $PATH | grep -E [a-z]+",
+      "fn add(a: i32, b: i32) -> i32 { a + b }"
+    ],
+    num: [
+      "7 8 9 4 5 6 1 2 3 0 1 2 3 4 5 6 7 8 9 0",
+      "192.168.1.1 10.0.0.254 8080 443 22 3000",
+      "2026-12-26 17:42:09 7+8=15 9-4=5 3+6=9",
+      "147 258 369 789 456 123 00 100 500 999",
+      "0412 345 678 1234 5678 9012 3456"
+    ],
+    macros: [
+      "~/Projects/charybdis ~/config/keymaps/qwerty.keymap",
+      "``` code block ``` ``` json ```",
+      "sudo !! git commit -am WIP LGTM - APPROVED!",
+      "~/dev/app/src/index.ts:42 -> (ok && ready)"
+    ],
+    mixed: [
+      "const port = 8080; const url = ~/api/v1/items?id=42;",
+      "if (err != null) { log(err.code, 500); return; }",
+      "for (let i = 0; i < 12; i++) { sum += arr[i]; }",
+      "ssh admin@10.0.0.5 -p 2222 # primary node"
+    ]
+  };
+
+  const COMBO_TARGETS = [
+    { kind:"mouse", btn:0, title:"LEFT CLICK",   sub:"Combo X + C (K26 + K27)", keys:[26,27], layer:"COMBO" },
+    { kind:"mouse", btn:1, title:"MIDDLE CLICK", sub:"Combo X + V (K26 + K28)", keys:[26,28], layer:"COMBO" },
+    { kind:"mouse", btn:2, title:"RIGHT CLICK",  sub:"Combo C + V (K27 + K28)", keys:[27,28], layer:"COMBO" },
+    { kind:"caps",  title:"CAPS WORD", sub:"Combo G + H (K17 + K18), then type a letter", keys:[17,18], layer:"COMBO" }
+  ];
+
+  const HRM_TARGETS = [
+    { match:e => e.ctrlKey && e.key.toLowerCase()==="a", title:"Ctrl + A", sub:"Hold J (R-Ctrl) + tap A", keys:[19,13], layer:"HRM" },
+    { match:e => e.ctrlKey && e.key.toLowerCase()==="f", title:"Ctrl + F", sub:"Hold J (R-Ctrl) + tap F", keys:[19,16], layer:"HRM" },
+    { match:e => e.ctrlKey && e.key.toLowerCase()==="s", title:"Ctrl + S", sub:"Hold J (R-Ctrl) + tap S", keys:[19,14], layer:"HRM" },
+    { match:e => e.ctrlKey && e.key.toLowerCase()==="z", title:"Ctrl + Z", sub:"Hold J (R-Ctrl) + tap Z", keys:[19,25], layer:"HRM" },
+    { match:e => e.ctrlKey && e.key.toLowerCase()==="p", title:"Ctrl + P", sub:"Hold F (L-Ctrl) + tap P", keys:[16,10], layer:"HRM" },
+    { match:e => e.ctrlKey && e.key.toLowerCase()==="k", title:"Ctrl + K", sub:"Hold F (L-Ctrl) + tap K", keys:[16,20], layer:"HRM" },
+    { match:e => e.shiftKey && e.key==="A", title:"Shift + A", sub:"Hold K (R-Shift) + tap A", keys:[20,13], layer:"HRM" },
+    { match:e => e.shiftKey && e.key==="L", title:"Shift + L", sub:"Hold D (L-Shift) + tap L", keys:[15,21], layer:"HRM" },
+    { match:e => e.altKey && e.key.toLowerCase()==="x", title:"Alt + X", sub:"Hold L (R-Alt) + tap X", keys:[21,26], layer:"HRM" },
+    { match:e => e.altKey && e.key.toLowerCase()==="n", title:"Alt + N", sub:"Hold S (L-Alt) + tap N", keys:[14,30], layer:"HRM" }
+  ];
+
+  // State
+  const STORAGE_KEY = "charybdis-trainer-v1";
+  const persisted = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  let bestWpm = persisted.bestWpm || 0;
+  let weakMap = persisted.weakMap || {};
+
+  let mode = "sym";
+  let showGuide = true;
+  let promptText = "";
+  let idx = 0;
+  let errors = new Set();
+  let totalHits = 0;
+  let totalMiss = 0;
+  let streak = 0;
+  let startTime = 0;
+  let lastLayer = null;
+  let lastKeyTime = 0;
+  let switchTimes = [];
+  let layerStats = {};
+  let keySequence = [];
+  let done = false;
+
+  const $ = id => document.getElementById(id);
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ bestWpm, weakMap }));
+  }
+
+  function recordLayer(layer, ok) {
+    if (!layerStats[layer]) layerStats[layer] = { ok:0, miss:0 };
+    if (ok) layerStats[layer].ok++; else layerStats[layer].miss++;
+  }
+
+  function recordWeak(label) {
+    weakMap[label] = (weakMap[label] || 0) + 1;
+    save();
+  }
+
+  function buildKeyboard() {
+    const mk = (id, cls="") => {
+      const el = document.createElement("div");
+      el.className = "key " + cls;
+      el.dataset.k = id;
+      el.textContent = BASE_LABELS[id] || "";
+      return el;
+    };
+    const left = $("halfLeft"), right = $("halfRight");
+    for (let r = 0; r < 3; r++) {
+      const lr = document.createElement("div"); lr.className = "row";
+      const rr = document.createElement("div"); rr.className = "row";
+      for (let c = 0; c < 6; c++) {
+        lr.appendChild(mk(r * 12 + c));
+        rr.appendChild(mk(r * 12 + 6 + c));
+      }
+      left.appendChild(lr);
+      right.appendChild(rr);
+    }
+    const lt = document.createElement("div"); lt.className = "thumbs left";
+    [36,37,38].forEach(k => lt.appendChild(mk(k, "thumb")));
+    left.appendChild(lt);
+
+    const rt = document.createElement("div"); rt.className = "thumbs right";
+    [39,40].forEach(k => rt.appendChild(mk(k, "thumb")));
+    right.appendChild(rt);
+  }
+
+  function clearHighlights() {
+    document.querySelectorAll(".key").forEach(el => {
+      el.classList.remove("hl-key", "hl-layer");
+      el.style.removeProperty("--hl");
+    });
+  }
+
+  function highlightKeys(keys, layer, layerThumb) {
+    clearHighlights();
+    const col = LAYER_COLORS[layer] || LAYER_COLORS.BASE;
+    if (layerThumb !== undefined && layerThumb !== null) {
+      const th = document.querySelector(`.key[data-k="${layerThumb}"]`);
+      if (th) { th.classList.add("hl-layer"); th.style.setProperty("--hl", col); }
+    }
+    (keys || []).forEach(k => {
+      const el = document.querySelector(`.key[data-k="${k}"]`);
+      if (el) { el.classList.add("hl-key"); el.style.setProperty("--hl", col); }
+    });
+    $("guideLegend").innerHTML = layer
+      ? `<span class="pill" style="background:${col}">${layer}</span>` +
+        (layerThumb !== null && layerThumb !== undefined ? `Hold ${BASE_LABELS[layerThumb]} thumb` : "Direct / Chord")
+      : "";
+  }
+
+  function thumbForLayer(layer) {
+    if (layer === "NUM") return 38;
+    if (layer === "NAV") return 40;
+    if (layer === "SYM") return 37;
+    return null;
+  }
+
+  function resolveChar(ch) {
+    if (CHAR_MAP[ch]) {
+      const [pos, layer, mod] = CHAR_MAP[ch];
+      return { pos, layer, mod };
+    }
+    const lower = ch.toLowerCase();
+    if (CHAR_MAP[lower]) {
+      const [pos, layer] = CHAR_MAP[lower];
+      return { pos, layer, mod: ch !== lower ? "Shift" : null };
+    }
+    return { pos: null, layer: "BASE", mod: null };
+  }
+
+  function renderModes() {
+    const wrap = $("modes");
+    wrap.innerHTML = "";
+    MODES.forEach(m => {
+      const b = document.createElement("button");
+      b.textContent = m.label;
+      b.style.setProperty("--accent", m.color);
+      if (m.id === mode) b.classList.add("active");
+      b.onclick = () => { mode = m.id; renderModes(); startDrill(); };
+      wrap.appendChild(b);
+    });
+  }
+
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function startDrill() {
+    idx = 0;
+    errors = new Set();
+    totalHits = 0;
+    totalMiss = 0;
+    streak = 0;
+    startTime = 0;
+    lastLayer = null;
+    lastKeyTime = 0;
+    switchTimes = [];
+    layerStats = {};
+    done = false;
+    $("doneBanner").classList.remove("show");
+
+    const curMode = MODES.find(m => m.id === mode);
+    if (curMode.type === "text") {
+      promptText = pick(TEXT_DRILLS[mode]);
+      $("prompt").style.display = "block";
+      $("actionPad").classList.remove("show");
+      renderPrompt();
+      updateGuideForText();
+    } else if (mode === "fkeys") {
+      keySequence = shuffle(Object.keys(FKEY_POS)).slice(0, 12).map(fk => ({
+        title: fk,
+        sub: "Hold BS thumb (NUM) + Left Shift + key",
+        keys: [FKEY_POS[fk]],
+        layer: "NUM",
+        match: e => e.key === fk
+      }));
+      showActionPad();
+    } else if (mode === "nav") {
+      const navList = Object.keys(NAV_KEYS);
+      keySequence = Array.from({ length: 14 }, () => {
+        const k = pick(navList);
+        return {
+          title: NAV_KEYS[k].label + "  " + NAV_KEYS[k].text,
+          sub: "Hold Space thumb (NAV)",
+          keys: [NAV_KEYS[k].pos],
+          layer: "NAV",
+          match: e => e.key === k
+        };
+      });
+      showActionPad();
+    } else if (mode === "hrm") {
+      keySequence = shuffle(HRM_TARGETS).slice(0, 10);
+      showActionPad();
+    } else if (mode === "combo") {
+      keySequence = Array.from({ length: 12 }, () => pick(COMBO_TARGETS));
+      showActionPad();
+    }
+
+    updateStats();
+    $("stage").focus();
+  }
+
+  function showActionPad() {
+    $("prompt").style.display = "none";
+    $("actionPad").classList.add("show");
+    renderActionTarget();
+  }
+
+  function renderActionTarget() {
+    const t = keySequence[idx];
+    if (!t) return finishDrill();
+    const col = LAYER_COLORS[t.layer] || LAYER_COLORS.BASE;
+    $("padTarget").textContent = t.title;
+    $("padTarget").style.color = col;
+    $("padSub").textContent = t.sub;
+    $("hintText").innerHTML = `<span class="pill" style="background:${col}">${t.layer}</span>${t.sub}`;
+    $("progressText").textContent = `${idx} / ${keySequence.length}`;
+    highlightKeys(t.keys, t.layer, thumbForLayer(t.layer));
+  }
+
+  function renderPrompt() {
+    const el = $("prompt");
+    el.innerHTML = "";
+    for (let i = 0; i < promptText.length; i++) {
+      const s = document.createElement("span");
+      s.className = "ch";
+      const ch = promptText[i];
+      s.textContent = ch === " " ? "·" : ch;
+      if (i < idx) s.classList.add("done");
+      else if (i === idx) {
+        s.classList.add("cur");
+        const info = resolveChar(ch);
+        s.style.setProperty("--cur-color", LAYER_COLORS[info.layer] || LAYER_COLORS.BASE);
+      }
+      if (errors.has(i)) s.classList.add("err");
+      el.appendChild(s);
+    }
+    $("progressText").textContent = `${idx} / ${promptText.length}`;
+  }
+
+  function updateGuideForText() {
+    if (idx >= promptText.length) return;
+    const ch = promptText[idx];
+    const info = resolveChar(ch);
+    const label = ch === " " ? "SPACE" : ch;
+    const col = LAYER_COLORS[info.layer] || LAYER_COLORS.BASE;
+    const thumb = thumbForLayer(info.layer);
+    let hint = `<span class="pill" style="background:${col}">${info.layer}</span>Next: <b>${label}</b>`;
+    if (thumb !== null) hint += ` — hold ${BASE_LABELS[thumb]}`;
+    if (info.mod) hint += ` + ${info.mod}`;
+    $("hintText").innerHTML = hint;
+    highlightKeys(info.pos !== null ? [info.pos] : [], info.layer, thumb);
+  }
+
+  function flashPad(ok) {
+    const p = $("actionPad");
+    p.classList.remove("flash-ok", "flash-bad");
+    void p.offsetWidth;
+    p.classList.add(ok ? "flash-ok" : "flash-bad");
+    setTimeout(() => p.classList.remove("flash-ok", "flash-bad"), 180);
+  }
+
+  function finishDrill() {
+    done = true;
+    const wpm = calcWpm();
+    if (wpm > bestWpm && wpm < 300) { bestWpm = wpm; save(); }
+    const acc = totalHits + totalMiss ? Math.round((totalHits / (totalHits + totalMiss)) * 100) : 100;
+    const avgSw = switchTimes.length ? Math.round(switchTimes.reduce((a,b)=>a+b,0) / switchTimes.length) + " ms" : "—";
+    $("doneSummary").textContent = `Done! ${wpm} WPM · ${acc}% acc · Layer switch avg: ${avgSw}`;
+    $("doneBanner").classList.add("show");
+    clearHighlights();
+    updateStats();
+  }
+
+  function calcWpm() {
+    if (!startTime) return 0;
+    const mins = (performance.now() - startTime) / 60000;
+    if (mins < 0.005) return 0;
+    const curMode = MODES.find(m => m.id === mode);
+    if (curMode.type === "text") return Math.round((idx / 5) / mins);
+    return Math.round((totalHits / 2) / mins);
+  }
+
+  function updateStats() {
+    $("sWpm").textContent = calcWpm();
+    const total = totalHits + totalMiss;
+    $("sAcc").textContent = (total ? Math.round((totalHits / total) * 100) : 100) + "%";
+    $("sSwitch").textContent = switchTimes.length
+      ? Math.round(switchTimes.reduce((a,b)=>a+b,0) / switchTimes.length) + " ms"
+      : "—";
+    $("sStreak").textContent = streak;
+    $("sBest").textContent = bestWpm;
+
+    const bd = $("layerBreakdown");
+    bd.innerHTML = "";
+    Object.keys(layerStats).forEach(l => {
+      const st = layerStats[l];
+      const pct = Math.round((st.ok / (st.ok + st.miss)) * 100);
+      const d = document.createElement("div");
+      d.className = "bd-item";
+      d.innerHTML = `<span style="color:${LAYER_COLORS[l] || "#ebdbb2"};font-weight:700">${l}</span><span>${pct}%</span>`;
+      bd.appendChild(d);
+    });
+
+    const wl = $("weakList");
+    const entries = Object.entries(weakMap).sort((a,b) => b[1] - a[1]).slice(0, 10);
+    wl.innerHTML = entries.length
+      ? entries.map(([k,n]) => `<span class="weak-chip">${k === " " ? "SPC" : k} ×${n}</span>`).join("")
+      : `<span class="empty">No misses yet.</span>`;
+  }
+
+  function handleTiming(layer) {
+    const now = performance.now();
+    if (!startTime) startTime = now;
+    if (lastLayer && lastLayer !== layer && (layer !== "BASE" || lastLayer !== "BASE")) {
+      const dt = now - lastKeyTime;
+      if (dt > 0 && dt < 4000) switchTimes.push(dt);
+    }
+    lastLayer = layer;
+    lastKeyTime = now;
+  }
+
+  function onKeyDown(e) {
+    if (e.key === "Tab") { e.preventDefault(); startDrill(); return; }
+    if (done && e.key === "Enter") { e.preventDefault(); startDrill(); return; }
+    if (done) return;
+
+    const curMode = MODES.find(m => m.id === mode);
+    if (curMode.type === "keys") {
+      const t = keySequence[idx];
+      if (!t) return;
+      if (["Shift","Control","Alt","Meta"].includes(e.key)) return;
+      e.preventDefault();
+      const ok = t.match(e);
+      handleTiming(t.layer);
+      recordLayer(t.layer, ok);
+      if (ok) {
+        totalHits++; streak++; idx++;
+        flashPad(true);
+        if (idx >= keySequence.length) finishDrill();
+        else renderActionTarget();
+      } else {
+        totalMiss++; streak = 0;
+        recordWeak(t.title.split(" ")[0]);
+        flashPad(false);
+      }
+      updateStats();
+      return;
+    }
+
+    if (mode === "combo") {
+      const t = keySequence[idx];
+      if (t && t.kind === "caps") {
+        if (e.key.length === 1 && /^[A-Z]$/.test(e.key)) {
+          e.preventDefault();
+          handleTiming("COMBO");
+          recordLayer("COMBO", true);
+          totalHits++; streak++; idx++;
+          flashPad(true);
+          if (idx >= keySequence.length) finishDrill();
+          else renderActionTarget();
+          updateStats();
+        }
+      }
+      return;
+    }
+
+    // Text drills
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Backspace") {
+      e.preventDefault();
+      if (idx > 0) idx--;
+      renderPrompt(); updateGuideForText();
+      return;
+    }
+    if (e.key.length !== 1) return;
+    e.preventDefault();
+
+    const expected = promptText[idx];
+    const info = resolveChar(expected);
+    handleTiming(info.layer);
+
+    if (e.key === expected) {
+      totalHits++; streak++;
+      recordLayer(info.layer, true);
+      idx++;
+      if (idx >= promptText.length) finishDrill();
+      else { renderPrompt(); updateGuideForText(); }
+    } else {
+      totalMiss++; streak = 0;
+      errors.add(idx);
+      recordLayer(info.layer, false);
+      recordWeak(expected);
+      renderPrompt();
+    }
+    updateStats();
+  }
+
+  $("actionPad").addEventListener("mousedown", e => {
+    if (mode !== "combo" || done) return;
+    const t = keySequence[idx];
+    if (!t || t.kind !== "mouse") return;
+    e.preventDefault();
+    const ok = e.button === t.btn;
+    handleTiming("COMBO");
+    recordLayer("COMBO", ok);
+    if (ok) {
+      totalHits++; streak++; idx++;
+      flashPad(true);
+      if (idx >= keySequence.length) finishDrill();
+      else renderActionTarget();
+    } else {
+      totalMiss++; streak = 0;
+      recordWeak(t.title);
+      flashPad(false);
+    }
+    updateStats();
+  });
+  $("actionPad").addEventListener("contextmenu", e => {
+    if (mode === "combo") e.preventDefault();
+  });
+
+  $("toggleGuide").onclick = () => {
+    showGuide = !showGuide;
+    $("kbWrap").classList.toggle("hidden", !showGuide);
+    $("toggleGuide").textContent = "Guide: " + (showGuide ? "ON" : "OFF");
+    $("stage").focus();
+  };
+  $("newDrill").onclick = startDrill;
+  $("nextBtn").onclick = startDrill;
+  $("resetStats").onclick = () => {
+    bestWpm = 0; weakMap = {};
+    save(); updateStats();
+    $("stage").focus();
+  };
+
+  window.addEventListener("keydown", onKeyDown);
+  buildKeyboard();
+  renderModes();
+  startDrill();
+})();
+</script>
+</body>
+</html>
