@@ -137,14 +137,23 @@ internal sealed class LayerPeek : Form
         {
             e.TextColor = text;
             base.OnRenderItemText(e);
-            ToolStripMenuItem item = e.Item as ToolStripMenuItem;
-            if (item != null && item.Checked)
-            {
-                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                float cy = item.Height / 2f;
-                using (SolidBrush dot = new SolidBrush(text))
-                    e.Graphics.FillEllipse(dot, 13f, cy - 3f, 6f, 6f);
-            }
+        }
+
+        protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle r = e.ImageRectangle;
+            float size = 6f;
+            float x = r.Left + (r.Width - size) / 2f;
+            float y = r.Top + (r.Height - size) / 2f;
+            using (SolidBrush dot = new SolidBrush(text))
+                e.Graphics.FillEllipse(dot, x, y, size, size);
+        }
+
+        protected override void OnRenderImageMargin(ToolStripRenderEventArgs e)
+        {
+            using (SolidBrush b = new SolidBrush(bg))
+                e.Graphics.FillRectangle(b, e.AffectedBounds);
         }
 
         protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
@@ -447,6 +456,7 @@ internal sealed class LayerPeek : Form
     {
         ToolStripDropDownMenu dropDown = (ToolStripDropDownMenu)parent.DropDown;
         dropDown.ShowImageMargin = false;
+        dropDown.ShowCheckMargin = true;
         dropDown.Padding = new Padding(0, 5, 0, 5);
         dropDown.Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
         return dropDown;
@@ -475,11 +485,12 @@ internal sealed class LayerPeek : Form
                 if (!RegisterHotKey(handle, HotkeyId, Alt | Control | NoRepeat, (uint)Keys.K))
                     throw new InvalidOperationException("Ctrl+Alt+K is unavailable. Layer Peek may already be running, or another app may be using the shortcut. Windows error: " + Marshal.GetLastWin32Error());
 
-                Padding itemPad = new Padding(26, 4, 16, 4);
+                Padding itemPad = new Padding(4, 4, 16, 4);
                 bool closingForAction = false;
 
                 ContextMenuStrip menu = new ContextMenuStrip();
                 menu.ShowImageMargin = false;
+                menu.ShowCheckMargin = true;
                 menu.Padding = new Padding(0, 5, 0, 5);
                 menu.Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
 
