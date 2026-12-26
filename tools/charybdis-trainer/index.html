@@ -548,7 +548,7 @@
 
     <div class="footer-grid">
       <div class="panel">
-        <h3>Per-layer accuracy (session)</h3>
+        <h3>Per-layer accuracy (saved)</h3>
         <div class="breakdown" id="layerBreakdown"></div>
       </div>
       <div class="panel">
@@ -826,12 +826,13 @@
   let weakMap = persisted.weakMap || {};
   let historyMap = persisted.historyMap || {};
   let keyStatsByMode = persisted.keyStatsByMode || {};
+  let savedLayerStats = persisted.layerStats || {};
 
-  let mode = "sym";
+  let mode = persisted.mode && MODES.some(m => m.id === persisted.mode) ? persisted.mode : "sym";
   let statsFilter = "all";
   let showingStats = false;
-  let typingSub = "real";
-  let showGuide = true;
+  let typingSub = persisted.typingSub || "real";
+  let showGuide = persisted.showGuide !== undefined ? persisted.showGuide : true;
   let promptText = "";
   let idx = 0;
   let errors = new Set();
@@ -846,14 +847,19 @@
   let charTimes = [];
   let maxWpm10 = 0;
   let switchTimes = [];
-  let layerStats = {};
+  let layerStats = savedLayerStats;
   let keySequence = [];
   let done = false;
 
   const $ = id => document.getElementById(id);
 
   function save() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ bestWpm, bestMaxWpm10, weakMap, historyMap, keyStatsByMode })); } catch {}
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        bestWpm, bestMaxWpm10, weakMap, historyMap, keyStatsByMode,
+        layerStats: savedLayerStats, mode, typingSub, showGuide
+      }));
+    } catch {}
   }
 
   function recordKeyPerf(pos, ok, dtMs) {
@@ -1115,8 +1121,10 @@
   }
 
   function recordLayer(layer, ok) {
-    if (!layerStats[layer]) layerStats[layer] = { ok:0, miss:0 };
-    if (ok) layerStats[layer].ok++; else layerStats[layer].miss++;
+    if (!savedLayerStats[layer]) savedLayerStats[layer] = { ok:0, miss:0 };
+    if (ok) savedLayerStats[layer].ok++; else savedLayerStats[layer].miss++;
+    layerStats = savedLayerStats;
+    save();
   }
 
   function recordWeak(label) {
@@ -1209,7 +1217,7 @@
       b.textContent = m.label;
       b.style.setProperty("--accent", m.color);
       if (m.id === mode) b.classList.add("active");
-      b.onclick = () => { mode = m.id; renderModes(); startDrill(); };
+      b.onclick = () => { mode = m.id; save(); renderModes(); startDrill(); };
       (m.group === "practical" ? pracWrap : layerWrap).appendChild(b);
     });
 
@@ -1223,7 +1231,7 @@
         b.textContent = sm.label;
         b.style.setProperty("--accent", sm.color);
         if (sm.id === typingSub) b.classList.add("active");
-        b.onclick = () => { typingSub = sm.id; renderModes(); startDrill(); };
+        b.onclick = () => { typingSub = sm.id; save(); renderModes(); startDrill(); };
         subWrap.appendChild(b);
       });
     }
@@ -1411,7 +1419,7 @@
     charTimes = [];
     maxWpm10 = 0;
     switchTimes = [];
-    layerStats = {};
+    layerStats = savedLayerStats;
     done = false;
     $("doneBanner").classList.remove("show");
 
@@ -1531,7 +1539,7 @@
     const avgSw = avgSwNum != null ? avgSwNum + " ms" : "—";
     if (!Array.isArray(historyMap[mode])) historyMap[mode] = [];
     historyMap[mode].unshift({ ts: Date.now(), wpm, maxWpm10, acc, errs: totalMiss, timeMs: Math.round(elapsedMs), switchMs: avgSwNum });
-    if (historyMap[mode].length > 50) historyMap[mode].length = 50;
+    if (historyMap[mode].length > 200) historyMap[mode].length = 200;
     save();
     $("doneSummary").textContent = `Done! ${wpm} WPM (max 10c: ${maxWpm10}) · ${acc}% acc · ${formatTime(elapsedMs)} · Switch avg: ${avgSw}`;
     $("doneBanner").classList.add("show");
@@ -1706,6 +1714,7 @@
     showGuide = !showGuide;
     $("kbWrap").classList.toggle("hidden", !showGuide);
     $("toggleGuide").textContent = "Guide: " + (showGuide ? "ON" : "OFF");
+    save();
     $("stage").focus();
   };
   $("newDrill").onclick = startDrill;
@@ -1728,6 +1737,7 @@
   };
   $("resetStats").onclick = () => {
     bestWpm = 0; bestMaxWpm10 = 0; weakMap = {}; historyMap = {}; keyStatsByMode = {};
+    savedLayerStats = {}; layerStats = savedLayerStats;
     save(); updateStats();
     if (showingStats) renderGlobalStats();
     $("stage").focus();
@@ -1735,6 +1745,8 @@
 
   document.addEventListener("keydown", onKeyDown, true);
   $("stage").addEventListener("click", () => $("stage").focus());
+  $("kbWrap").classList.toggle("hidden", !showGuide);
+  $("toggleGuide").textContent = "Guide: " + (showGuide ? "ON" : "OFF");
   buildKeyboard();
   renderModes();
   startDrill();
