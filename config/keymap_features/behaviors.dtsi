@@ -225,7 +225,7 @@
             bindings = <&mo 5>, <&to 0>;
         };
 
-        // Combo action: tap switches to last app (Alt+Tab), hold opens "all windows" (Ctrl+F10).
+        // Combo action: tap switches to last app (Alt+Tab), hold opens Task View (Win+Tab).
         ht_combo_all_windows: ht_combo_all_windows {
             compatible = "zmk,behavior-hold-tap";
             #binding-cells = <2>;

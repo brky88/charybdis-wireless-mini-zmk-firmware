@@ -245,7 +245,7 @@
         combo_all_windows_hold: combo_all_windows_hold {
             compatible = "zmk,behavior-macro";
             #binding-cells = <0>;
-            bindings = <&kp LC(F10)>;
+            bindings = <&kp LG(TAB)>;
         };
 
         combo_all_windows_tap: combo_all_windows_tap {
