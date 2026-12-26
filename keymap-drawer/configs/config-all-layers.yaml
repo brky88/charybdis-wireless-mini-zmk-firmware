@@ -274,6 +274,7 @@ parse_config:
     "&mm_cm_sc": ", ;"
     "&mm_pr_col": ". :"
     "&mm_qm_ex": "? !"
+    "&mm_sqt_dqt": "' \""
     "&mm_win_search": "WIN SRCH"
 
     # --- Mod-Morph F-Keys (shift to activate) ---

@@ -258,9 +258,9 @@
             compatible = "zmk,behavior-macro";
             #binding-cells = <0>;
             bindings
-                = <&macro_press &kp LCTRL &kp LALT>
+                = <&macro_press &kp LGUI &kp LCTRL>
                 , <&macro_tap &kp LEFT_ARROW>
-                , <&macro_release &kp LALT &kp LCTRL>
+                , <&macro_release &kp LCTRL &kp LGUI>
             ;
         };
 
@@ -268,9 +268,9 @@
             compatible = "zmk,behavior-macro";
             #binding-cells = <0>;
             bindings
-                = <&macro_press &kp LCTRL &kp LALT>
+                = <&macro_press &kp LGUI &kp LCTRL>
                 , <&macro_tap &kp RIGHT_ARROW>
-                , <&macro_release &kp LALT &kp LCTRL>
+                , <&macro_release &kp LCTRL &kp LGUI>
             ;
         };
     };

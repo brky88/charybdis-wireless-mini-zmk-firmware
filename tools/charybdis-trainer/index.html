@@ -445,7 +445,7 @@
   // Key IDs 0..40 match config/keymaps/qwerty.keymap
   const BASE_LABELS = [
     "WIN","Q","W","E","R","T",       "Y","U","I","O","P","GAME",
-    "TAB","A","S","D","F","G",        "H","J","K","L",";","DEL",
+    "TAB","A","S","D","F","G",        "H","J","K","L","'","DEL",
     "CLIP","Z","X","C","V","B",       "N","M",",",".","?","/",
     "ESC","SYM","BS",                 "ENT","SPC"
   ];
@@ -460,7 +460,7 @@
     z:[25,"BASE"], x:[26,"BASE"], c:[27,"BASE"], v:[28,"BASE"], b:[29,"BASE"],
     n:[30,"BASE"], m:[31,"BASE"],
     " ":[40,"BASE"], "\n":[39,"BASE"],
-    ",":[32,"BASE"], ";":[22,"BASE"], ".":[33,"BASE"], ":":[33,"BASE","Shift"],
+    ",":[32,"BASE"], ";":[32,"BASE","Shift"], ".":[33,"BASE"], ":":[33,"BASE","Shift"],
     "?":[34,"BASE"], "!":[34,"BASE","Shift"], "/":[35,"BASE"],
 
     // NUM (hold K38 BS)
@@ -477,7 +477,7 @@
     "`":[18,"SYM"], "(":[20,"SYM"], ")":[21,"SYM"], "*":[22,"SYM"], "|":[23,"SYM"],
     "#":[27,"SYM"], "{":[32,"SYM"], "}":[33,"SYM"], "@":[34,"SYM"],
 
-    // Quotes (not on SYM base map — standard shifted/punctuation note)
+    // Quotes (K22 mod-morph: tap = ', Shift = ")
     "'":[22,"BASE"], '"':[22,"BASE","Shift"]
   };
 

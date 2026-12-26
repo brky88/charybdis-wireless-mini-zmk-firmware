@@ -261,5 +261,12 @@
             bindings      = <&kp COMMA>, <&kp SEMICOLON>;
             mods          = <(MOD_LSFT | MOD_RSFT)>;
         };
+
+        mm_sqt_dqt: single_double_quote {
+            compatible    = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings      = <&ht_right_tp RCMD SQT>, <&kp DQT>;
+            mods          = <(MOD_LSFT | MOD_RSFT)>;
+        };
     };
 };
