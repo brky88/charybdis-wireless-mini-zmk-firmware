@@ -627,21 +627,6 @@
         <div class="weak-list" id="weakList"><span class="empty">No misses yet.</span></div>
       </div>
     </div>
-
-    <div class="history-panel">
-      <h3 id="historyTitle">Recent attempts</h3>
-      <div class="chart-wrap" id="chartWrap" style="display:none">
-        <div class="chart-legend">
-          <div class="items">
-            <span><span class="chart-dot" style="background:var(--num)"></span>WPM</span>
-            <span><span class="chart-dot" style="background:var(--bad)"></span>Errors</span>
-          </div>
-          <span id="chartRange">Oldest → Newest</span>
-        </div>
-        <svg id="historyChart" viewBox="0 0 800 150" preserveAspectRatio="none"></svg>
-      </div>
-      <div class="history-scroll" id="historyList"><span class="empty">No attempts yet for this mode.</span></div>
-    </div>
     </div>
 
     <div id="statsView" class="stats-view">
@@ -708,6 +693,20 @@
           <h3>Side-by-Side Comparison Table</h3>
           <div class="history-scroll" id="compareTable"></div>
         </div>
+      </div>
+      <div class="history-panel">
+        <h3 id="historyTitle">Recent attempts</h3>
+        <div class="chart-wrap" id="chartWrap" style="display:none">
+          <div class="chart-legend">
+            <div class="items" id="chartLegendItems">
+              <span><span class="chart-dot" style="background:var(--num)"></span>WPM</span>
+              <span><span class="chart-dot" style="background:var(--bad)"></span>Errors</span>
+            </div>
+            <span id="chartRange">Oldest → Newest</span>
+          </div>
+          <svg id="historyChart" viewBox="0 0 800 150" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="history-scroll" id="historyList"><span class="empty">No attempts yet.</span></div>
       </div>
     </div>
   </div>
@@ -1174,6 +1173,7 @@
     }).join("");
     $("categorySummary").innerHTML = `<table class="history-table"><thead><tr><th>Category</th><th>Runs</th><th>Avg WPM</th><th>Max (10c)</th><th>Best Streak</th><th>Avg Acc</th><th>Errors</th><th>Time</th><th>vs QWERTY</th></tr></thead><tbody>${tRows}</tbody></table>`;
 
+    renderHistory();
     renderCompareStats(targetModes);
   }
 
@@ -1362,25 +1362,123 @@
     svg.innerHTML = out;
   }
 
+  function renderCompareChart(cRows, qRows) {
+    const chartWrap = $("chartWrap");
+    const svg = $("historyChart");
+    $("chartLegendItems").innerHTML =
+      `<span><span class="chart-dot" style="background:#fabd2f"></span>Ch WPM</span>` +
+      `<span><span class="chart-dot" style="background:#fb4934"></span>Ch Err</span>` +
+      `<span><span class="chart-dot" style="background:#83a598"></span>QW WPM</span>` +
+      `<span><span class="chart-dot" style="background:#fe8019"></span>QW Err</span>`;
+    if (!cRows.length && !qRows.length) {
+      chartWrap.style.display = "none";
+      svg.innerHTML = "";
+      return;
+    }
+    chartWrap.style.display = "block";
+    const cData = cRows.slice().sort((a, b) => a.ts - b.ts);
+    const qData = qRows.slice().sort((a, b) => a.ts - b.ts);
+    const maxLen = Math.max(cData.length, qData.length, 1);
+    const W = 800, H = 150;
+    const padL = 34, padR = 34, padT = 12, padB = 22;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const all = cData.concat(qData);
+    const maxWpm = Math.max(20, Math.ceil(Math.max(...all.map(r => r.wpm || 0)) / 10) * 10);
+    const maxErr = Math.max(5, Math.ceil(Math.max(...all.map(r => r.errs || 0)) / 5) * 5);
+    const xAt = i => maxLen === 1 ? padL + plotW / 2 : padL + (i / (maxLen - 1)) * plotW;
+    const yWpm = v => padT + plotH - (Math.min(v, maxWpm) / maxWpm) * plotH;
+    const yErr = v => padT + plotH - (Math.min(v, maxErr) / maxErr) * plotH;
+
+    let out = "";
+    for (let g = 0; g <= 4; g++) {
+      const y = padT + (g / 4) * plotH;
+      const wVal = Math.round(maxWpm * (1 - g / 4));
+      const eVal = Math.round(maxErr * (1 - g / 4));
+      out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#3c3836" stroke-width="1"/>`;
+      out += `<text x="${padL - 6}" y="${y + 3}" text-anchor="end" font-size="9" fill="#fabd2f">${wVal}</text>`;
+      out += `<text x="${W - padR + 6}" y="${y + 3}" text-anchor="start" font-size="9" fill="#fb4934">${eVal}</text>`;
+    }
+
+    const drawSeries = (data, wColor, eColor, dash = "") => {
+      if (data.length > 1) {
+        const wPts = data.map((r, i) => `${xAt(i).toFixed(1)},${yWpm(r.wpm || 0).toFixed(1)}`).join(" ");
+        const ePts = data.map((r, i) => `${xAt(i).toFixed(1)},${yErr(r.errs || 0).toFixed(1)}`).join(" ");
+        out += `<polyline fill="none" stroke="${wColor}" stroke-width="2" ${dash} stroke-linejoin="round" stroke-linecap="round" points="${wPts}"/>`;
+        out += `<polyline fill="none" stroke="${eColor}" stroke-width="1.8" ${dash} stroke-linejoin="round" stroke-linecap="round" points="${ePts}"/>`;
+      }
+      data.forEach((r, i) => {
+        const x = xAt(i).toFixed(1);
+        const wy = yWpm(r.wpm || 0).toFixed(1);
+        const ey = yErr(r.errs || 0).toFixed(1);
+        const tip = `${r._dev} #${i + 1}: ${r.wpm} WPM · ${r.errs || 0} err · ${r.acc}% · ${formatTime(r.timeMs)}`;
+        out += `<circle cx="${x}" cy="${wy}" r="3" fill="${wColor}"><title>${tip}</title></circle>`;
+        out += `<circle cx="${x}" cy="${ey}" r="2.8" fill="${eColor}"><title>${tip}</title></circle>`;
+      });
+    };
+
+    drawSeries(cData, "#fabd2f", "#fb4934");
+    drawSeries(qData, "#83a598", "#fe8019", 'stroke-dasharray="4 3"');
+
+    for (let i = 0; i < maxLen; i++) {
+      if (maxLen <= 12 || i === 0 || i === maxLen - 1 || i % Math.ceil(maxLen / 8) === 0) {
+        out += `<text x="${xAt(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9" fill="#a89984">#${i + 1}</text>`;
+      }
+    }
+    svg.innerHTML = out;
+  }
+
   function renderHistory() {
-    const curMode = MODES.find(m => m.id === mode);
-    const label = curMode ? curMode.label : mode;
-    $("historyTitle").textContent = `Recent attempts — ${label} (most recent first)`;
-    const rows = historyMap[mode] || [];
-    renderChart(rows);
+    const fLabel = statsFilter === "all" ? "All Modes" : (MODES.find(m => m.id === statsFilter)?.label || statsFilter);
+    const targetModes = statsFilter === "all" ? MODES.map(m => m.id) : [statsFilter];
     const wrap = $("historyList");
+
+    if (showingStats && statsSubView === "compare") {
+      const cHist = (devices.charybdis && devices.charybdis.historyMap) || {};
+      const qHist = (devices.qwerty && devices.qwerty.historyMap) || {};
+      const cRows = targetModes.flatMap(id => (cHist[id] || []).map(r => ({ ...r, _mode: id, _dev: "Charybdis" })));
+      const qRows = targetModes.flatMap(id => (qHist[id] || []).map(r => ({ ...r, _mode: id, _dev: "QWERTY" })));
+      $("historyTitle").textContent = `Recent attempts — Compare: ${fLabel} (most recent first)`;
+      renderCompareChart(cRows, qRows);
+      const merged = cRows.concat(qRows).sort((a, b) => b.ts - a.ts);
+      if (!merged.length) {
+        wrap.innerHTML = `<span class="empty">No attempts yet for ${fLabel}.</span>`;
+        return;
+      }
+      const body = merged.map(r => {
+        const dt = new Date(r.ts);
+        const when = dt.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+        const devCol = r._dev === "QWERTY" ? "var(--extras)" : "var(--num)";
+        const mLabel = MODES.find(m => m.id === r._mode)?.label || r._mode;
+        const sw = r.switchMs != null ? `${r.switchMs} ms` : "—";
+        const errs = r.errs != null ? r.errs : "—";
+        return `<tr><td>${when}</td><td style="color:${devCol};font-weight:700">${r._dev}</td><td>${mLabel}</td><td><b style="color:${devCol}">${r.wpm}</b></td><td>${r.maxWpm10 != null ? r.maxWpm10 : "—"}</td><td style="color:var(--ok)">${r.bestStreak != null ? r.bestStreak : "—"}</td><td>${r.acc}%</td><td style="color:var(--bad)">${errs}</td><td>${formatTime(r.timeMs)}</td><td>${sw}</td></tr>`;
+      }).join("");
+      wrap.innerHTML = `<table class="history-table"><thead><tr><th>When</th><th>Input</th><th>Category</th><th>WPM</th><th>Max(10c)</th><th>Streak</th><th>Acc</th><th>Errors</th><th>Time</th><th>Switch Avg</th></tr></thead><tbody>${body}</tbody></table>`;
+      return;
+    }
+
+    $("chartLegendItems").innerHTML =
+      `<span><span class="chart-dot" style="background:var(--num)"></span>WPM</span>` +
+      `<span><span class="chart-dot" style="background:var(--bad)"></span>Errors</span>`;
+    $("historyTitle").textContent = `Recent attempts — ${fLabel} (${deviceLabel()}, most recent first)`;
+    const rows = targetModes
+      .flatMap(id => (historyMap[id] || []).map(r => ({ ...r, _mode: id })))
+      .sort((a, b) => b.ts - a.ts);
+    renderChart(rows);
     if (!rows.length) {
-      wrap.innerHTML = `<span class="empty">No attempts yet for ${label}.</span>`;
+      wrap.innerHTML = `<span class="empty">No attempts yet for ${fLabel}.</span>`;
       return;
     }
     const body = rows.map(r => {
       const dt = new Date(r.ts);
       const when = dt.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+      const mLabel = MODES.find(m => m.id === r._mode)?.label || r._mode;
       const sw = r.switchMs != null ? `${r.switchMs} ms` : "—";
       const errs = r.errs != null ? r.errs : "—";
-      return `<tr><td>${when}</td><td><b style="color:var(--num)">${r.wpm}</b></td><td style="color:var(--num)">${r.maxWpm10 != null ? r.maxWpm10 : "—"}</td><td style="color:var(--ok)">${r.bestStreak != null ? r.bestStreak : "—"}</td><td>${r.acc}%</td><td style="color:var(--bad)">${errs}</td><td>${formatTime(r.timeMs)}</td><td>${sw}</td></tr>`;
+      return `<tr><td>${when}</td><td>${mLabel}</td><td><b style="color:var(--num)">${r.wpm}</b></td><td style="color:var(--num)">${r.maxWpm10 != null ? r.maxWpm10 : "—"}</td><td style="color:var(--ok)">${r.bestStreak != null ? r.bestStreak : "—"}</td><td>${r.acc}%</td><td style="color:var(--bad)">${errs}</td><td>${formatTime(r.timeMs)}</td><td>${sw}</td></tr>`;
     }).join("");
-    wrap.innerHTML = `<table class="history-table"><thead><tr><th>When</th><th>WPM</th><th>Max(10c)</th><th>Streak</th><th>Acc</th><th>Errors</th><th>Time</th><th>Switch Avg</th></tr></thead><tbody>${body}</tbody></table>`;
+    wrap.innerHTML = `<table class="history-table"><thead><tr><th>When</th><th>Category</th><th>WPM</th><th>Max(10c)</th><th>Streak</th><th>Acc</th><th>Errors</th><th>Time</th><th>Switch Avg</th></tr></thead><tbody>${body}</tbody></table>`;
   }
 
   function recordLayer(layer, ok) {
