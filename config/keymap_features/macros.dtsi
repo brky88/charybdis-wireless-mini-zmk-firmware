@@ -162,6 +162,16 @@
                 , <&macro_release &kp LGUI>
                 ;
         };
+
+        snip_tool: snip_tool { // WINDOWS_SNIPPING_TOOL (Win+Shift+S)
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings
+                = <&macro_press &kp LGUI &kp LSHFT>
+                , <&macro_tap &kp S>
+                , <&macro_release &kp LSHFT &kp LGUI>
+                ;
+        };
         
         new_dir: new_dir {
             compatible = "zmk,behavior-macro";

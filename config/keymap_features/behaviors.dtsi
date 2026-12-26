@@ -241,6 +241,13 @@
             mods          = <(MOD_LALT | MOD_RALT)>;
         };
 
+        mm_clip_snip: clip_or_snip {
+            compatible    = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings      = <&clip_hist>, <&snip_tool>;
+            mods          = <(MOD_LALT | MOD_RALT)>;
+        };
+
         mm_qm_ex: question_exclamation {
             compatible    = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
