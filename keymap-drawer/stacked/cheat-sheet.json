@@ -59,6 +59,17 @@
       "purpose": "Trackball scrolling"
     }
   ],
+  "shortcutsTitle": "MODIFIERS & SHORTCUTS",
+  "shortcuts": [
+    { "keys": "Alt + WIN (K0)", "action": "Search" },
+    { "keys": "Alt + CLIP (K24)", "action": "Snipping Tool (Win+Shift+S)" },
+    { "keys": "Shift + ' (K22)", "action": "\" (double quote)" },
+    { "keys": "Shift + , (K32)", "action": "; (semicolon)" },
+    { "keys": "Shift + / (K35)", "action": "\\ (backslash)" },
+    { "keys": "Space + A + Arrows", "action": "Snap window (Win+Arrows)" },
+    { "keys": "ALT+TAB hold (, + .)", "action": "Task View (Win+Tab)" },
+    { "keys": "PREV / NEXT DESK", "action": "Virtual desktops (Win+Ctrl+Arrows)" }
+  ],
   "hrmTitle": "HOME-ROW MODS",
   "hrm": [
     {
@@ -69,7 +80,7 @@
     {
       "side": "Right",
       "mods": "Ctrl / Shift / Alt / Gui",
-      "keys": "J  K  L  ;"
+      "keys": "J  K  L  '"
     }
   ],
   "mouseCombosTitle": "MOUSE COMBOS",

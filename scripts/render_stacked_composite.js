@@ -234,6 +234,23 @@ const buildCheatSheetBlocks = (data) => {
       <td>${escapeHtml(layer.purpose)}</td>
     </tr>`).join('');
 
+  const shortcutRows = (data.shortcuts || []).map((row) => `
+    <tr>
+      <td class="cs-hrm-keys">${escapeHtml(row.keys)}</td>
+      <td>${escapeHtml(row.action)}</td>
+    </tr>`).join('');
+
+  const shortcutsCard = shortcutRows ? `
+      <div class="cs-card">
+        <div class="cs-title">${escapeHtml(data.shortcutsTitle || 'MODIFIERS & SHORTCUTS')}</div>
+        <table class="cs-table">
+          <thead>
+            <tr><th>COMBO / KEY</th><th>ACTION</th></tr>
+          </thead>
+          <tbody>${shortcutRows}</tbody>
+        </table>
+      </div>` : '';
+
   const hrmRows = (data.hrm || []).map((row) => `
     <tr>
       <td class="cs-hrm-side">${escapeHtml(row.side)}</td>
@@ -259,6 +276,7 @@ const buildCheatSheetBlocks = (data) => {
         </table>
         ${data.layersFootnote ? `<p class="cs-footnote">${escapeHtml(data.layersFootnote)}</p>` : ''}
       </div>
+      ${shortcutsCard}
       <div class="cs-card">
         <div class="cs-title">${escapeHtml(data.hrmTitle || 'HOME-ROW MODS')}</div>
         <table class="cs-table">
