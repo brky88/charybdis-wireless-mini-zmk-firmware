@@ -345,7 +345,7 @@ parse_config:
     "&mm_sqt_dqt": "' \""
     "&mm_fslh_bslh": "/ \\"
     "&mm_win_search": {t: "WIN", s: "Alt+SRCH"}
-    "&mm_clip_snip": {t: "CLIP HIST", s: "Alt+SNIP"}
+    "&mm_clip_snip": {t: "CLIP", s: "Alt+SNIP"}
 
     # --- Mod-Morph F-Keys (shift to activate) ---
     "&mm_f1": "1|F1"
