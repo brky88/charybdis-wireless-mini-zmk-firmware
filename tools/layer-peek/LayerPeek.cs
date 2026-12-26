@@ -19,12 +19,12 @@ internal sealed class LayerPeek : Form
     private static extern bool UnregisterHotKey(IntPtr window, int id);
 
     private readonly Bitmap preview;
-    
+    private bool allowClose;
 
     private LayerPeek(Bitmap preview)
     {
         this.preview = preview;
-        Text = "Charybdis Layers | Ctrl+Alt+K or Esc: hide";
+        Text = "Charybdis Layers | Ctrl+Alt+K, Esc, or X: hide";
         TopMost = true;
         ShowInTaskbar = false;
         FormBorderStyle = FormBorderStyle.SizableToolWindow;
@@ -39,6 +39,23 @@ internal sealed class LayerPeek : Form
             SizeMode = PictureBoxSizeMode.Zoom,
             TabStop = false
         });
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        if (!allowClose && e.CloseReason == CloseReason.UserClosing)
+        {
+            e.Cancel = true;
+            Hide();
+            return;
+        }
+        base.OnFormClosing(e);
+    }
+
+    private void RequestExit()
+    {
+        allowClose = true;
+        Close();
     }
 
     private void Toggle()
@@ -93,10 +110,23 @@ internal sealed class LayerPeek : Form
 
             using (bitmap)
             using (LayerPeek window = new LayerPeek(bitmap))
+            using (NotifyIcon tray = new NotifyIcon())
             {
                 IntPtr handle = window.Handle;
                 if (!RegisterHotKey(handle, HotkeyId, Alt | Control | NoRepeat, (uint)Keys.K))
                     throw new InvalidOperationException("Ctrl+Alt+K is unavailable. Layer Peek may already be running, or another app may be using the shortcut. Windows error: " + Marshal.GetLastWin32Error());
+
+                ContextMenuStrip menu = new ContextMenuStrip();
+                menu.Items.Add("Show / Hide (Ctrl+Alt+K)", null, delegate { window.Toggle(); });
+                menu.Items.Add(new ToolStripSeparator());
+                menu.Items.Add("Exit Layer Peek", null, delegate { window.RequestExit(); });
+
+                tray.Icon = SystemIcons.Application;
+                tray.Text = "Layer Peek (Ctrl+Alt+K)";
+                tray.ContextMenuStrip = menu;
+                tray.DoubleClick += delegate { window.Toggle(); };
+                tray.Visible = true;
+
                 try
                 {
                     // Do not supply a main form: WinForms would show it at startup.
@@ -106,6 +136,8 @@ internal sealed class LayerPeek : Form
                 }
                 finally
                 {
+                    tray.Visible = false;
+                    menu.Dispose();
                     UnregisterHotKey(handle, HotkeyId);
                 }
             }
