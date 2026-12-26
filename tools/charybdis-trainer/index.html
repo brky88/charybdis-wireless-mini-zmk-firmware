@@ -399,7 +399,8 @@
       <div class="controls">
         <button id="toggleGuide">Guide: ON</button>
         <button id="newDrill">New Drill (Tab)</button>
-        <button id="resetStats">Reset Stats</button>
+        <button id="resetCategory">Reset Category</button>
+        <button id="resetStats">Reset All</button>
       </div>
     </header>
 
@@ -1159,6 +1160,11 @@
   };
   $("newDrill").onclick = startDrill;
   $("nextBtn").onclick = startDrill;
+  $("resetCategory").onclick = () => {
+    delete historyMap[mode];
+    save(); updateStats();
+    $("stage").focus();
+  };
   $("resetStats").onclick = () => {
     bestWpm = 0; weakMap = {}; historyMap = {};
     save(); updateStats();
