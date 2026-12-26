@@ -704,20 +704,23 @@
     });
   }
 
-  function highlightKeys(keys, layer, layerThumb) {
+  function highlightKeys(keys, layer, layerThumbs) {
     clearHighlights();
     const col = LAYER_COLORS[layer] || LAYER_COLORS.BASE;
-    if (layerThumb !== undefined && layerThumb !== null) {
-      const th = document.querySelector(`.key[data-k="${layerThumb}"]`);
+    const holds = Array.isArray(layerThumbs)
+      ? layerThumbs
+      : (layerThumbs !== undefined && layerThumbs !== null ? [layerThumbs] : []);
+    holds.forEach(k => {
+      const th = document.querySelector(`.key[data-k="${k}"]`);
       if (th) { th.classList.add("hl-layer"); th.style.setProperty("--hl", col); }
-    }
+    });
     (keys || []).forEach(k => {
       const el = document.querySelector(`.key[data-k="${k}"]`);
       if (el) { el.classList.add("hl-key"); el.style.setProperty("--hl", col); }
     });
     $("guideLegend").innerHTML = layer
       ? `<span class="pill" style="background:${col}">${layer}</span>` +
-        (layerThumb !== null && layerThumb !== undefined ? `Hold ${BASE_LABELS[layerThumb]} thumb` : "Direct / Chord")
+        (holds.length ? `Hold ${holds.map(k => BASE_LABELS[k]).join(" + ")}` : "Direct / Chord")
       : "";
   }
 
@@ -791,8 +794,9 @@
     } else if (mode === "fkeys") {
       keySequence = shuffle(Object.keys(FKEY_POS)).slice(0, 12).map(fk => ({
         title: fk,
-        sub: "Hold BS thumb (NUM) + Left Shift + key",
+        sub: "Hold BS thumb (NUM) + G (L-Shift) + key",
         keys: [FKEY_POS[fk]],
+        holds: [38, 17],
         layer: "NUM",
         match: e => e.key === fk
       }));
@@ -837,7 +841,7 @@
     $("padSub").textContent = t.sub;
     $("hintText").innerHTML = `<span class="pill" style="background:${col}">${t.layer}</span>${t.sub}`;
     $("progressText").textContent = `${idx} / ${keySequence.length}`;
-    highlightKeys(t.keys, t.layer, thumbForLayer(t.layer));
+    highlightKeys(t.keys, t.layer, t.holds || thumbForLayer(t.layer));
   }
 
   function renderPrompt() {
