@@ -553,12 +553,18 @@
       </div>
       <div class="controls">
         <button id="toggleStatsView">Global Stats</button>
+        <button id="exportStats" title="Export all stats to JSON backup">Export</button>
+        <button id="importStats" title="Import stats from JSON backup">Import</button>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none" />
         <button id="toggleGuide">Guide: ON</button>
         <button id="newDrill">New Drill (Tab)</button>
         <button id="resetCategory">Reset Category</button>
         <button id="resetStats">Reset All</button>
       </div>
     </header>
+    <div id="storageWarn" style="display:none;background:rgba(251,73,52,0.16);border:1px solid var(--bad);border-radius:6px;padding:8px 12px;font-size:12px;color:var(--text);">
+      Warning: browser storage is unavailable on this <code>file://</code> URL — stats will reset on reload. Use <b>Export</b> to save backups, or open via GitHub Pages / localhost for persistent storage.
+    </div>
 
     <div id="practiceView" class="practice-view">
 
@@ -978,6 +984,7 @@
 
   const $ = id => document.getElementById(id);
 
+  let storageOk = true;
   function save() {
     if (devices[device]) {
       devices[device].bestWpm = bestWpm;
@@ -989,10 +996,14 @@
       devices[device].layerStats = savedLayerStats;
     }
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        devices, device, mode, typingSub, showGuide
-      }));
-    } catch {}
+      const payload = JSON.stringify({ devices, device, mode, typingSub, showGuide });
+      localStorage.setItem(STORAGE_KEY, payload);
+      storageOk = true;
+    } catch {
+      storageOk = false;
+      const w = $("storageWarn");
+      if (w) w.style.display = "block";
+    }
   }
 
   function deviceLabel(d = device) {
@@ -2096,6 +2107,47 @@
   $("nextBtn").onclick = startDrill;
   $("statsTabSingle").onclick = () => { statsSubView = "single"; renderGlobalStats(); };
   $("statsTabCompare").onclick = () => { statsSubView = "compare"; renderGlobalStats(); };
+
+  $("exportStats").onclick = () => {
+    save();
+    const payload = JSON.stringify({ devices, device, mode, typingSub, showGuide }, null, 2);
+    const blob = new Blob([payload], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "charybdis-trainer-stats.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  $("importStats").onclick = () => $("importFile").click();
+  $("importFile").onchange = e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result || "{}"));
+        if (data.devices) {
+          devices = data.devices;
+          if (!devices.charybdis) devices.charybdis = emptyBucket();
+          if (!devices.qwerty) devices.qwerty = emptyBucket();
+          device = data.device === "qwerty" ? "qwerty" : "charybdis";
+          if (data.mode && MODES.some(m => m.id === data.mode)) mode = data.mode;
+          if (data.typingSub) typingSub = data.typingSub;
+          if (data.showGuide !== undefined) showGuide = data.showGuide;
+          loadDeviceRefs();
+          layerStats = savedLayerStats;
+          $("deviceSelect").value = device;
+          save();
+          renderModes();
+          updateStats();
+          if (showingStats) renderGlobalStats();
+        }
+      } catch {}
+      e.target.value = "";
+    };
+    reader.readAsText(file);
+  };
 
   $("toggleStatsView").onclick = () => {
     showingStats = !showingStats;
