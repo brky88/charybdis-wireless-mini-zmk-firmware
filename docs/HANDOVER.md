@@ -66,7 +66,10 @@
 4. Verify affected behavior and record the deployed commit/release.
 5. For persistent BLE pairing issues or central-role changes, flash `settings_reset.uf2`, reflash operational firmware, then power the Prospector first followed by left and right halves.
 
-## Supporting Tooling
+## Supporting Tooling & Backups
 
-- **Layer Peek (Windows 11):** Archived in [`tools/layer-peek/`](../tools/layer-peek/README.md). Current live installation runs from `D:\Programs\Layer-Peek-Half-Screen`.
-- **Cheat-sheet rendering:** Controlled by `keymap-drawer/stacked/cheat-sheet.json`, `keymap-drawer/stacked/composite-template.html`, `scripts/render_stacked_composite.js`, and `.github/workflows/draw_keymaps.yml` (`KEYMAP_SCALE: "3"`).
+- **Layer Peek (Windows 11):** Archived in [`tools/layer-peek/`](../tools/layer-peek/README.md). Current live installation runs from `D:\Programs\Layer-Peek-Half-Screen`. Use [`tools/layer-peek/Update Layers.cmd`](../tools/layer-peek/Update%20Layers.cmd) to copy the latest `stacked-combos-dark.png` and restart Layer Peek in one step.
+- **Cheat-sheet rendering:** Controlled by `keymap-drawer/stacked/cheat-sheet.json`, `keymap-drawer/stacked/composite-template.html`, `keymap-drawer/configs/config-stacked.yaml`, `keymap-drawer/configs/config-combo.yaml`, `scripts/render_stacked_composite.js`, and `.github/workflows/draw_keymaps.yml` (`KEYMAP_SCALE: "3"`).
+- **Mechanical / print files:** Backed up in [`hardware/prints/`](../hardware/README.md).
+- **CI hygiene:** `.github/workflows/build.yml` ignores pushes that only touch `docs/**`, `tools/**`, `hardware/**`, `keymap-drawer/**`, or `*.md` so doc and keymap edits don't trigger full ZMK firmware rebuilds.
+- **Recorded baseline firmware commit:** `a9f4673` (*Fix key mapping for Middle Mouse Button*). Confirm and update this line whenever a newer firmware tag is flashed.

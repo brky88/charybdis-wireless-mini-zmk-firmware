@@ -1,61 +1,61 @@
 {
   "layersTitle": "KEYBOARD LAYERS",
-  "layersFootnote": "Esc = outermost left thumb (K36). For SLOW, keep the second press held while rolling the trackball.",
+  "layersFootnote": "Esc = outermost left thumb. For SLOW, keep the second press held while rolling the trackball.",
   "layers": [
     {
       "id": "0",
       "name": "BASE",
       "color": "#ebdbb2",
-      "trigger": "Tap key right of P (K11)",
+      "trigger": "Tap key right of P",
       "purpose": "Standard typing; home-row mods"
     },
     {
       "id": "1",
       "name": "NUM",
       "color": "#fabd2f",
-      "trigger": "Hold Backspace thumb (K38)",
+      "trigger": "Hold Backspace thumb",
       "purpose": "Numbers and F-keys"
     },
     {
       "id": "2",
       "name": "NAV",
       "color": "#fe8019",
-      "trigger": "Hold Space thumb (K40)",
+      "trigger": "Hold Space thumb",
       "purpose": "Navigation, pointer, TMUX"
     },
     {
       "id": "3",
       "name": "SYM",
       "color": "#b8bb26",
-      "trigger": "Hold middle left thumb (K37)",
+      "trigger": "Hold middle left thumb",
       "purpose": "Symbols and punctuation"
     },
     {
       "id": "4",
       "name": "GAME",
       "color": "#ebdbb2",
-      "trigger": "Double-tap key right of P (K11)",
+      "trigger": "Double-tap key right of P",
       "purpose": "Unmodified gaming keys"
     },
     {
       "id": "5",
       "name": "EXTRAS",
       "color": "#83a598",
-      "trigger": "Hold Backspace + Enter (K38 + K39)",
+      "trigger": "Hold Backspace + Enter",
       "purpose": "Shortcuts, BT, media, Prospector"
     },
     {
       "id": "6",
       "name": "SLOW",
       "color": "#ebdbb2",
-      "trigger": "Tap Esc thumb (K36), then hold",
+      "trigger": "Tap Esc thumb, then hold",
       "purpose": "Precision pointer"
     },
     {
       "id": "7",
       "name": "SCROLL",
       "color": "#ebdbb2",
-      "trigger": "Hold Esc thumb (K36)",
+      "trigger": "Hold Esc thumb",
       "purpose": "Trackball scrolling"
     }
   ],

@@ -48,7 +48,9 @@ To regenerate locally (requires `act`, Docker, or a local Python `keymap-drawer`
 act -W .github/workflows/draw_keymaps.yml --bind --reuse
 ```
 
-To update the running copy of Layer Peek:
+To update the running copy of Layer Peek, pull the latest repo changes and run [Update Layers.cmd](Update%20Layers.cmd) (stops `LayerPeek.exe`, copies `stacked-combos-dark.png` over `layers.png` in `D:\Programs\Layer-Peek-Half-Screen`, and relaunches it). Pass a custom install path as an argument if yours lives elsewhere.
+
+Manual steps:
 
 1. Show Layer Peek (`Ctrl+Alt+K`) and click **`X`** to exit.
 2. Copy the new `keymap-drawer/stacked/stacked-combos-dark.png` over `layers.png` in your Layer Peek directory.

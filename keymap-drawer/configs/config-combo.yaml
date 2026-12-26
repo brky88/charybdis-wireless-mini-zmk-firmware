@@ -75,9 +75,9 @@ draw_config:
      * NOTE: combopos indices are based on current combo order. If you add or
      * reorder combos in combos.dtsi, update these selectors accordingly.
      */
-    .combopos-10 text.combo.tap,
-    .combopos-11 text.combo.tap {
-      font-size: 12px;
+    .combopos-12 text.combo.tap,
+    .combopos-13 text.combo.tap {
+      font-size: 11px;
     }
 
 parse_config:
@@ -105,6 +105,14 @@ parse_config:
       align: top
       offset: 0.4
       # arc_scale: 1.15
+
+    # Separate adjacent right-hand window-switcher combos so their labels don't collide.
+    combo_all_windows:
+      align: top
+      offset: 0.35
+    combo_app_windows:
+      align: bottom
+      offset: 0.25
 
 
   raw_binding_map:

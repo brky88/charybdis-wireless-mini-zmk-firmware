@@ -5,6 +5,12 @@ on:
       - main
     tags:
       - 'v*'
+    paths-ignore:
+      - 'docs/**'
+      - 'tools/**'
+      - 'hardware/**'
+      - 'keymap-drawer/**'
+      - '**.md'
   workflow_dispatch:
 
 env:
