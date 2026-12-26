@@ -1,4 +1,4 @@
-[![Build and Release ZMK Firmware](https://github.com/brky88/charybdis-wireless-mini-zmk-firmware/actions/workflows/build.yml/badge.svg)](https://github.com/brky88/charybdis-wireless-mini-zmk-firmware/actions/workflows/build.yml)
+[![Build and Release ZMK Firmware](https://github.com/brky88/charybdis-3x6/actions/workflows/build.yml/badge.svg)](https://github.com/brky88/charybdis-3x6/actions/workflows/build.yml)
 
 # Charybdis Wireless Mini 3×6 (Prospector + Windows)
 
@@ -72,7 +72,7 @@ Full per-layer view: [all_layers.svg](keymap-drawer/all_layers/all_layers.svg)
 
 ### Flashing the Dongle over USB (No Case Opening)
 
-1. Download your matching `firmware-dongle_prospector_*-qwerty` artifact from the [Actions tab](https://github.com/brky88/charybdis-wireless-mini-zmk-firmware/actions) and unzip it.
+1. Download your matching `firmware-dongle_prospector_*-qwerty` artifact from the [Actions tab](https://github.com/brky88/charybdis-3x6/actions) and unzip it.
 2. With the dongle plugged in over USB, press **`K0 + K24`** (`WIN + CLIP`) or **`K11 + K35`** (`GAME + /`) to enter UF2 bootloader mode.
 3. Copy `charybdis_dongle prospector_adapter-qwerty.uf2` onto the mounted drive — it unmounts and reboots automatically.
 
