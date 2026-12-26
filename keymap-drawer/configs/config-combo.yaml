@@ -67,9 +67,13 @@ draw_config:
       stroke-width: 1.6;
     }
 
-    /* ── Combo label sizing ─────────────────────────────────── */
+    /* ── Combo label sizing and line clearance ──────────────── */
     .combopos-12 text.combo.tap {
       font-size: 13px;
+      paint-order: stroke fill;
+      stroke: #282828;
+      stroke-width: 6px;
+      stroke-linejoin: round;
     }
 
 parse_config:
@@ -99,7 +103,7 @@ parse_config:
       # arc_scale: 1.15
 
     combo_all_windows:
-      align: top
+      align: bottom
       offset: 0.35
 
 
