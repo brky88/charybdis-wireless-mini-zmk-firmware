@@ -6,7 +6,7 @@ env:
   KEYMAP_ALPHA: "1"
   KEYMAP_GAP: "30"
   KEYMAP_MARGIN: "10"
-  KEYMAP_SCALE: "2"
+  KEYMAP_SCALE: "3"
   KEYMAP_HINTING: "medium"
   KEYMAP_LEGEND: "1"
   # Theme-specific composite solid backgrounds.

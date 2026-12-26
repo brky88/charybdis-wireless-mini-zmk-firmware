@@ -1,0 +1,81 @@
+{
+  "layersTitle": "KEYBOARD LAYERS",
+  "layersFootnote": "Esc = outermost left thumb (K36). For SLOW, keep the second press held while rolling the trackball.",
+  "layers": [
+    {
+      "id": "0",
+      "name": "BASE",
+      "color": "#ebdbb2",
+      "trigger": "Tap key right of P (K11)",
+      "purpose": "Standard typing; home-row mods"
+    },
+    {
+      "id": "1",
+      "name": "NUM",
+      "color": "#d79921",
+      "trigger": "Hold Backspace thumb (K38)",
+      "purpose": "Numbers and F-keys"
+    },
+    {
+      "id": "2",
+      "name": "NAV",
+      "color": "#d65d0e",
+      "trigger": "Hold Space thumb (K40)",
+      "purpose": "Navigation, pointer, TMUX"
+    },
+    {
+      "id": "3",
+      "name": "SYM",
+      "color": "#98971a",
+      "trigger": "Hold middle left thumb (K37)",
+      "purpose": "Symbols and punctuation"
+    },
+    {
+      "id": "4",
+      "name": "GAME",
+      "color": "#ebdbb2",
+      "trigger": "Double-tap key right of P (K11)",
+      "purpose": "Unmodified gaming keys"
+    },
+    {
+      "id": "5",
+      "name": "EXTRAS",
+      "color": "#458588",
+      "trigger": "Hold Backspace + Enter (K38 + K39)",
+      "purpose": "Shortcuts, BT, media, Prospector"
+    },
+    {
+      "id": "6",
+      "name": "SLOW",
+      "color": "#ebdbb2",
+      "trigger": "Tap Esc thumb (K36), then hold",
+      "purpose": "Precision pointer"
+    },
+    {
+      "id": "7",
+      "name": "SCROLL",
+      "color": "#ebdbb2",
+      "trigger": "Hold Esc thumb (K36)",
+      "purpose": "Trackball scrolling"
+    }
+  ],
+  "hrmTitle": "HOME-ROW MODS",
+  "hrm": [
+    {
+      "side": "Left",
+      "mods": "Gui / Alt / Shift / Ctrl",
+      "keys": "A  S  D  F"
+    },
+    {
+      "side": "Right",
+      "mods": "Ctrl / Shift / Alt / Gui",
+      "keys": "J  K  L  ;"
+    }
+  ],
+  "mouseCombosTitle": "MOUSE COMBOS",
+  "mouseCombos": [
+    { "keys": "X + C", "positions": "K26+K27", "action": "Left click" },
+    { "keys": "X + V", "positions": "K26+K28", "action": "Middle click" },
+    { "keys": "C + V", "positions": "K27+K28", "action": "Right click" }
+  ]
+}

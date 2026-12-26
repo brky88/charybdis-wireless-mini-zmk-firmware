@@ -6,21 +6,35 @@
       body {
         margin: 0;
         background: __KEYMAP_BG__;
+        font-family: "JetBrainsMono Nerd Font", "JetBrains Mono", Consolas, monospace;
       }
       #wrap {
         display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: __KEYMAP_GAP__px;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 36px;
         padding: __KEYMAP_MARGIN__px;
         background: __KEYMAP_BG__;
         width: fit-content;
         height: fit-content;
       }
+      #wrap.layout-simple {
+        flex-direction: column;
+        align-items: center;
+        gap: __KEYMAP_GAP__px;
+      }
+      #keymap-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: __KEYMAP_GAP__px;
+        position: relative;
+      }
       .block {
         display: flex;
         justify-content: center;
         width: 100%;
+        position: relative;
       }
       img {
         display: block;
@@ -35,13 +49,128 @@
       #combos-svg {
         margin-top: __COMBOS_TRIM_TOP__px;
       }
+      /* ── Cheat-sheet cards (dark theme) ───────────────────────── */
+      #sidebar-col {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 28px;
+        width: 680px;
+        padding: 16px 12px 16px 0;
+        box-sizing: border-box;
+      }
+      .cs-card {
+        background: #2f2c2a;
+        border: 1px solid #504945;
+        border-radius: 6px;
+        padding: 16px 20px;
+        color: #ebdbb2;
+      }
+      .cs-title {
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: #b8bb26;
+        margin: 0 0 12px 0;
+        border-bottom: 1px solid #504945;
+        padding-bottom: 6px;
+      }
+      .cs-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .cs-table th {
+        text-align: left;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: #d5c4a1;
+        border-bottom: 1px solid #665c54;
+        padding: 6px 8px;
+      }
+      .cs-table td {
+        padding: 7px 8px;
+        border-bottom: 1px solid #3c3836;
+        vertical-align: top;
+      }
+      .cs-table tr:last-child td {
+        border-bottom: none;
+      }
+      .cs-layer-id {
+        font-weight: 700;
+        font-size: 15px;
+        width: 24px;
+        text-align: center;
+      }
+      .cs-layer-name {
+        font-weight: 700;
+        white-space: nowrap;
+        width: 78px;
+      }
+      .cs-footnote {
+        margin: 10px 0 0 0;
+        font-size: 11px;
+        color: #a89984;
+      }
+      .cs-hrm-side {
+        font-weight: 700;
+        color: #ebdbb2;
+        width: 68px;
+      }
+      .cs-hrm-mods {
+        color: #d5c4a1;
+      }
+      .cs-hrm-keys {
+        font-weight: 700;
+        color: #fabd2f;
+        white-space: nowrap;
+      }
+      #mouse-combos-card {
+        position: absolute;
+        left: 28px;
+        bottom: 6px;
+        background: #282828;
+        border: 1px solid #504945;
+        border-radius: 6px;
+        padding: 8px 12px;
+        color: #ebdbb2;
+      }
+      #mouse-combos-card .cs-title {
+        font-size: 11px;
+        margin: 0 0 5px 0;
+        padding-bottom: 3px;
+        letter-spacing: 0.07em;
+      }
+      #mouse-combos-card .cs-mc-row {
+        display: flex;
+        gap: 10px;
+        font-size: 11px;
+        line-height: 1.5;
+        white-space: nowrap;
+      }
+      #mouse-combos-card .cs-mc-keys {
+        color: #8ec07c;
+        font-weight: 700;
+        width: 44px;
+      }
+      #mouse-combos-card .cs-mc-action {
+        color: #ebdbb2;
+      }
     </style>
   </head>
   <body>
-    <div id="wrap">
-      <div class="block"><img id="stacked-svg" src="__STACKED_SRC__" alt="stacked keymap" /></div>
-      __LEGEND_BLOCK__
-      <div class="block"><img id="combos-svg" src="__COMBOS_SRC__" alt="combos keymap" /></div>
+    <div id="wrap" class="__WRAP_CLASS__">
+      <div id="keymap-col">
+        <div class="block"><img id="stacked-svg" src="__STACKED_SRC__" alt="stacked keymap" /></div>
+        __LEGEND_BLOCK__
+        <div class="block">
+          <img id="combos-svg" src="__COMBOS_SRC__" alt="combos keymap" />
+          __MOUSE_COMBOS_BLOCK__
+        </div>
+      </div>
+      __SIDEBAR_BLOCK__
     </div>
   </body>
 </html>

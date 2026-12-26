@@ -39,7 +39,10 @@ const templatePath = 'keymap-drawer/stacked/composite-template.html';
 const stackedSvgPath = 'keymap-drawer/stacked/stacked.svg';
 const combosSvgPath = 'keymap-drawer/stacked/combos.svg';
 const legendSvgPath = 'keymap-drawer/stacked/legend.svg';
+const cheatSheetDataPath = 'keymap-drawer/stacked/cheat-sheet.json';
 const outputPngPath = process.env.KEYMAP_OUTPUT || 'keymap-drawer/stacked/stacked-combos.png';
+
+const cheatSheetOn = (process.env.KEYMAP_CHEAT_SHEET || '').toLowerCase();
 
 const bg = process.env.KEYMAP_BG || '#282828';
 const alphaCapture = ['1', 'true', 'yes', 'on'].includes((process.env.KEYMAP_ALPHA || '0').toLowerCase());
@@ -155,13 +158,107 @@ const applyCornerLegendWrapOverrides = (svg, overrides) => {
   return out;
 };
 
+const escapeHtml = (value) => String(value)
+  .replaceAll('&', '&amp;')
+  .replaceAll('<', '&lt;')
+  .replaceAll('>', '&gt;')
+  .replaceAll('"', '&quot;')
+  .replaceAll("'", '&#39;');
+
+const shouldRenderCheatSheet = () => {
+  if (['0', 'false', 'no', 'off'].includes(cheatSheetOn)) return false;
+  if (['1', 'true', 'yes', 'on'].includes(cheatSheetOn)) return true;
+  return styleTheme === 'dark' && fs.existsSync(cheatSheetDataPath);
+};
+
+// Remove duplicate HRM hold legends from home-row keys (13-16, 19-22) when the HRM table is shown.
+const stripHomeRowHoldLegends = (svg) => {
+  const hrmKeyPositions = [13, 14, 15, 16, 19, 20, 21, 22];
+  let out = svg;
+  for (const keypos of hrmKeyPositions) {
+    const groupRegex = new RegExp(`(<g[^>]*class="[^"]*\\bkeypos-${keypos}\\b[^"]*"[^>]*>[\\s\\S]*?<\\/g>)`);
+    const match = out.match(groupRegex);
+    if (!match) continue;
+    const cleaned = match[1].replace(/<text[^>]*class="[^"]*\bhold\b[^"]*"[^>]*>[\s\S]*?<\/text>/g, '');
+    out = out.replace(match[1], cleaned);
+  }
+  return out;
+};
+
+// Hide overlapping mouse-click combo labels (combopos-4/5/6 in combos.dtsi) when the callout card is shown.
+const hideOverlappingMouseComboLabels = (svg) => {
+  const css = '\n.combopos-4, .combopos-5, .combopos-6 { display: none; }\n';
+  return svg.replace('</style>', `${css}</style>`);
+};
+
+const buildCheatSheetBlocks = (data) => {
+  const layerRows = (data.layers || []).map((layer) => `
+    <tr>
+      <td class="cs-layer-id" style="color: ${escapeHtml(layer.color)}">${escapeHtml(layer.id)}</td>
+      <td class="cs-layer-name" style="color: ${escapeHtml(layer.color)}">${escapeHtml(layer.name)}</td>
+      <td>${escapeHtml(layer.trigger)}</td>
+      <td>${escapeHtml(layer.purpose)}</td>
+    </tr>`).join('');
+
+  const hrmRows = (data.hrm || []).map((row) => `
+    <tr>
+      <td class="cs-hrm-side">${escapeHtml(row.side)}</td>
+      <td class="cs-hrm-mods">${escapeHtml(row.mods)}</td>
+      <td class="cs-hrm-keys">${escapeHtml(row.keys)}</td>
+    </tr>`).join('');
+
+  const mouseRows = (data.mouseCombos || []).map((row) => `
+    <div class="cs-mc-row">
+      <span class="cs-mc-keys">${escapeHtml(row.keys)}</span>
+      <span class="cs-mc-action">${escapeHtml(row.action)}</span>
+    </div>`).join('');
+
+  const sidebarBlock = `
+    <div id="sidebar-col">
+      <div class="cs-card">
+        <div class="cs-title">${escapeHtml(data.layersTitle || 'KEYBOARD LAYERS')}</div>
+        <table class="cs-table">
+          <thead>
+            <tr><th>#</th><th>LAYER</th><th>TRIGGER</th><th>PURPOSE</th></tr>
+          </thead>
+          <tbody>${layerRows}</tbody>
+        </table>
+        ${data.layersFootnote ? `<p class="cs-footnote">${escapeHtml(data.layersFootnote)}</p>` : ''}
+      </div>
+      <div class="cs-card">
+        <div class="cs-title">${escapeHtml(data.hrmTitle || 'HOME-ROW MODS')}</div>
+        <table class="cs-table">
+          <thead>
+            <tr><th>SIDE</th><th>HOLD = MODIFIER</th><th>TAP = KEY</th></tr>
+          </thead>
+          <tbody>${hrmRows}</tbody>
+        </table>
+      </div>
+    </div>`;
+
+  const mouseCombosBlock = `
+    <div id="mouse-combos-card">
+      <div class="cs-title">${escapeHtml(data.mouseCombosTitle || 'MOUSE COMBOS')}</div>
+      ${mouseRows}
+    </div>`;
+
+  return { sidebarBlock, mouseCombosBlock };
+};
+
+const renderCheatSheet = shouldRenderCheatSheet();
 const cornerLegendWrapOverrides = parseCornerLegendWrapOverrides(cornerLegendWrapOverridesRaw);
 let stackedSvg = readText(stackedSvgPath);
 stackedSvg = applyThemeAliases(stackedSvg, styleTheme);
 stackedSvg = applyCornerLegendWrapOverrides(stackedSvg, cornerLegendWrapOverrides);
+if (renderCheatSheet) {
+  stackedSvg = stripHomeRowHoldLegends(stackedSvg);
+}
 const stackedSrc = toDataUrl(stackedSvg);
 let combosSvg = readText(combosSvgPath);
 combosSvg = applyThemeAliases(combosSvg, styleTheme);
+if (renderCheatSheet) {
+  combosSvg = hideOverlappingMouseComboLabels(combosSvg);
+}
 const combosSrc = toDataUrl(combosSvg);
 let legendSrc = '';
 if (legendOn) {
@@ -174,13 +271,23 @@ const legendBlock = legendOn
   ? '<div class="block"><img id="legend-svg" src="__LEGEND_SRC__" alt="legend key" /></div>'
   : '';
 
+let sidebarBlock = '';
+let mouseCombosBlock = '';
+if (renderCheatSheet) {
+  const cheatSheetData = JSON.parse(readText(cheatSheetDataPath));
+  ({ sidebarBlock, mouseCombosBlock } = buildCheatSheetBlocks(cheatSheetData));
+}
+
 let html = fs.readFileSync(templatePath, 'utf8');
+html = html.replaceAll('__WRAP_CLASS__', renderCheatSheet ? 'layout-cheat-sheet' : 'layout-simple');
 html = html.replaceAll('__KEYMAP_BG__', bg);
 html = html.replaceAll('__KEYMAP_GAP__', String(Number.isFinite(gap) ? gap : 0));
 html = html.replaceAll('__KEYMAP_MARGIN__', String(Number.isFinite(margin) ? margin : 10));
 html = html.replaceAll('__STACKED_SRC__', stackedSrc);
 html = html.replaceAll('__COMBOS_SRC__', combosSrc);
 html = html.replace('__LEGEND_BLOCK__', legendBlock);
+html = html.replace('__SIDEBAR_BLOCK__', sidebarBlock);
+html = html.replace('__MOUSE_COMBOS_BLOCK__', mouseCombosBlock);
 html = html.replaceAll('__LEGEND_SRC__', legendSrc);
 html = html.replaceAll('__STACKED_TRIM_BOTTOM__', String(Number.isFinite(stackedTrimBottom) ? stackedTrimBottom : -71));
 html = html.replaceAll('__LEGEND_TRIM_TOP__', String(Number.isFinite(legendTrimTop) ? legendTrimTop : -58));
