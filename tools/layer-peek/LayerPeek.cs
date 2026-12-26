@@ -30,6 +30,14 @@ internal sealed class LayerPeek : Form
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
 
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+    private const uint SwpNoSize = 0x0001;
+    private const uint SwpNoZOrder = 0x0004;
+    private const uint SwpNoActivate = 0x0010;
+
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
@@ -455,11 +463,16 @@ internal sealed class LayerPeek : Form
 
     private static void SnapSubMenuToParent(ContextMenuStrip parent, ToolStripDropDownMenu subMenu)
     {
-        int gap = 1;
-        if (subMenu.Left >= parent.Left)
-            subMenu.Left = parent.Right + gap;
-        else
-            subMenu.Left = parent.Left - subMenu.Width - gap;
+        Action reposition = delegate
+        {
+            if (!subMenu.Visible || !parent.Visible) return;
+            int targetX = (subMenu.Left >= parent.Left)
+                ? parent.Right - 1
+                : parent.Left - subMenu.Width + 1;
+            SetWindowPos(subMenu.Handle, IntPtr.Zero, targetX, subMenu.Top, 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
+        };
+        reposition();
+        subMenu.BeginInvoke(reposition);
     }
 
     private static ToolStripDropDownMenu CreateStyledSubMenu(ToolStripMenuItem parent)
