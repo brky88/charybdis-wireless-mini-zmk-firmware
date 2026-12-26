@@ -1,0 +1,58 @@
+name: Package Layer Peek Portable
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'tools/layer-peek/**'
+      - 'keymap-drawer/stacked/stacked-combos-dark.png'
+      - '.github/workflows/package_layer_peek.yml'
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  package:
+    name: Build LayerPeek-portable.zip
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Compile LayerPeek.exe and create zip
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP "LayerPeek-portable"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+
+          $csc = Join-Path $env:SystemRoot "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /target:winexe /platform:anycpu `
+            /r:System.Drawing.dll /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll `
+            /out:"$stage\LayerPeek.exe" "tools\layer-peek\LayerPeek.cs"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          Copy-Item "tools\layer-peek\LayerPeek.cs" "$stage\LayerPeek.cs"
+          Copy-Item "tools\layer-peek\Start Layer Peek.cmd" "$stage\Start Layer Peek.cmd"
+          Copy-Item "tools\layer-peek\README.md" "$stage\README.md"
+          Copy-Item "keymap-drawer\stacked\stacked-combos-dark.png" "$stage\layers.png"
+
+          Compress-Archive -Path "$stage\*" -DestinationPath "LayerPeek-portable.zip" -Force
+          Get-Item "LayerPeek-portable.zip" | Select-Object Name, Length
+
+      - name: Upload LayerPeek-portable.zip artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: LayerPeek-portable
+          path: LayerPeek-portable.zip
+
+      - name: Attach to GitHub Release (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: LayerPeek-portable.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

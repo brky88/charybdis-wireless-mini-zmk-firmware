@@ -30,6 +30,13 @@ Lightweight Windows popup utility for viewing the Charybdis cheat sheet (`layers
     - **`Exit Layer Peek`** (fully quits the process and removes the tray icon)
 - Reads `layers.png` from the same directory as `LayerPeek.exe`.
 
+## Portable Package
+
+A ready-to-run **`LayerPeek-portable.zip`** (containing `LayerPeek.exe`, `LayerPeek.cs`, `Start Layer Peek.cmd`, `layers.png`, and `README.md`) is built automatically on Windows by `.github/workflows/package_layer_peek.yml` whenever `tools/layer-peek/` or `stacked-combos-dark.png` changes.
+
+- Download it from the **Package Layer Peek Portable** workflow artifact in GitHub Actions (or from tagged releases).
+- Extract to any folder or USB thumb drive and run `LayerPeek.exe` — no install, no admin rights, works on any Windows 10/11 PC.
+
 ## Installation
 
 1. Copy `LayerPeek.cs` and `Start Layer Peek.cmd` to a permanent folder (e.g. `D:\Programs\Layer-Peek-Half-Screen`).
