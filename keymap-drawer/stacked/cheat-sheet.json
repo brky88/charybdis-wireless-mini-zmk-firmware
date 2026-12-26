@@ -33,7 +33,7 @@
     {
       "id": "4",
       "name": "GAME",
-      "color": "#ebdbb2",
+      "color": "#c84b59",
       "trigger": "Double-tap key right of P",
       "purpose": "Unmodified gaming keys"
     },
@@ -47,14 +47,14 @@
     {
       "id": "6",
       "name": "SLOW",
-      "color": "#ebdbb2",
+      "color": "#b98be8",
       "trigger": "Tap Esc thumb, then hold",
       "purpose": "Precision pointer"
     },
     {
       "id": "7",
       "name": "SCROLL",
-      "color": "#ebdbb2",
+      "color": "#ff80b5",
       "trigger": "Hold Esc thumb",
       "purpose": "Trackball scrolling"
     }

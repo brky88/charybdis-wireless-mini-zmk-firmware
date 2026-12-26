@@ -192,6 +192,39 @@ const hideOverlappingMouseComboLabels = (svg) => {
   return svg.replace('</style>', `${css}</style>`);
 };
 
+// Color-code layer-switching legends to match cheat-sheet.json layer colors.
+const LAYER_LABEL_COLORS = {
+  Num: '#fabd2f',
+  L_NAV: '#fe8019',
+  SYM: '#b8bb26',
+  L_GAME: '#c84b59',
+  L_EXTRA: '#83a598',
+  L_SLOW: '#b98be8',
+  L_SCRL: '#ff80b5',
+  L_BASE: '#ebdbb2',
+};
+
+const setFillStyle = (attrs, color) => {
+  if (/\bstyle="([^"]*)"/.test(attrs)) {
+    return attrs.replace(/\bstyle="([^"]*)"/, (_, s) => {
+      const cleaned = s.replace(/\bfill\s*:[^;]+;?/gi, '').trim();
+      const sep = cleaned && !cleaned.endsWith(';') ? '; ' : '';
+      return `style="${cleaned}${sep}fill: ${color};"`;
+    });
+  }
+  return `${attrs} style="fill: ${color};"`;
+};
+
+const colorizeLayerLabels = (svg) => {
+  const names = Object.keys(LAYER_LABEL_COLORS).join('|');
+  const pattern = new RegExp(`<(tspan|text)([^>]*)>(\\s*(?:${names})\\s*)<\\/\\1>`, 'g');
+  return svg.replace(pattern, (full, tag, attrs, inner) => {
+    const color = LAYER_LABEL_COLORS[inner.trim()];
+    if (!color) return full;
+    return `<${tag}${setFillStyle(attrs, color)}>${inner}</${tag}>`;
+  });
+};
+
 const buildCheatSheetBlocks = (data) => {
   const layerRows = (data.layers || []).map((layer) => `
     <tr>
@@ -253,12 +286,14 @@ stackedSvg = applyThemeAliases(stackedSvg, styleTheme);
 stackedSvg = applyCornerLegendWrapOverrides(stackedSvg, cornerLegendWrapOverrides);
 if (renderCheatSheet) {
   stackedSvg = stripHomeRowHoldLegends(stackedSvg);
+  stackedSvg = colorizeLayerLabels(stackedSvg);
 }
 const stackedSrc = toDataUrl(stackedSvg);
 let combosSvg = readText(combosSvgPath);
 combosSvg = applyThemeAliases(combosSvg, styleTheme);
 if (renderCheatSheet) {
   combosSvg = hideOverlappingMouseComboLabels(combosSvg);
+  combosSvg = colorizeLayerLabels(combosSvg);
 }
 const combosSrc = toDataUrl(combosSvg);
 let legendSrc = '';
