@@ -1,5 +1,7 @@
+using Microsoft.Win32;
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -21,6 +23,118 @@ internal sealed class LayerPeek : Form
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool DestroyIcon(IntPtr handle);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+    private const int DwmwaUseImmersiveDarkMode = 20;
+    private const int DwmwaWindowCornerPreference = 33;
+    private const int DwmwcpRound = 2;
+
+    private static bool IsSystemDarkMode()
+    {
+        try
+        {
+            using (RegistryKey key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+            {
+                object val = key != null ? key.GetValue("SystemUsesLightTheme") : null;
+                if (val is int) return ((int)val) == 0;
+            }
+        }
+        catch { }
+        return true;
+    }
+
+    private sealed class ModernMenuRenderer : ToolStripProfessionalRenderer
+    {
+        private readonly bool dark;
+        private readonly Color bg;
+        private readonly Color hover;
+        private readonly Color text;
+        private readonly Color separator;
+        private readonly Color border;
+
+        public ModernMenuRenderer(bool dark)
+        {
+            this.dark = dark;
+            bg = dark ? Color.FromArgb(44, 44, 44) : Color.FromArgb(249, 249, 249);
+            hover = dark ? Color.FromArgb(58, 58, 58) : Color.FromArgb(236, 236, 236);
+            text = dark ? Color.FromArgb(242, 242, 242) : Color.FromArgb(26, 26, 26);
+            separator = dark ? Color.FromArgb(66, 66, 66) : Color.FromArgb(224, 224, 224);
+            border = dark ? Color.FromArgb(72, 72, 72) : Color.FromArgb(212, 212, 212);
+            RoundedEdges = false;
+        }
+
+        public Color BackgroundColor { get { return bg; } }
+        public Color TextColor { get { return text; } }
+
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+        {
+            using (SolidBrush b = new SolidBrush(bg))
+                e.Graphics.FillRectangle(b, e.AffectedBounds);
+        }
+
+        protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+        {
+            Rectangle r = new Rectangle(0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
+            using (Pen p = new Pen(border, 1f))
+                e.Graphics.DrawRectangle(p, r);
+        }
+
+        protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
+        {
+            if (!e.Item.Selected) return;
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle r = new Rectangle(5, 2, e.Item.Width - 10, e.Item.Height - 4);
+            using (GraphicsPath path = RoundedRect(r, 4))
+            using (SolidBrush b = new SolidBrush(hover))
+                e.Graphics.FillPath(b, path);
+        }
+
+        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+        {
+            e.TextColor = text;
+            base.OnRenderItemText(e);
+        }
+
+        protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
+        {
+            int y = e.Item.Height / 2;
+            using (Pen p = new Pen(separator, 1f))
+                e.Graphics.DrawLine(p, 10, y, e.Item.Width - 10, y);
+        }
+
+        private static GraphicsPath RoundedRect(Rectangle bounds, int radius)
+        {
+            int d = radius * 2;
+            GraphicsPath path = new GraphicsPath();
+            path.AddArc(bounds.Left, bounds.Top, d, d, 180, 90);
+            path.AddArc(bounds.Right - d, bounds.Top, d, d, 270, 90);
+            path.AddArc(bounds.Right - d, bounds.Bottom - d, d, d, 0, 90);
+            path.AddArc(bounds.Left, bounds.Bottom - d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+    }
+
+    private static void ApplyModernMenuTheme(ContextMenuStrip menu)
+    {
+        bool dark = IsSystemDarkMode();
+        ModernMenuRenderer renderer = new ModernMenuRenderer(dark);
+        menu.Renderer = renderer;
+        menu.BackColor = renderer.BackgroundColor;
+        menu.ForeColor = renderer.TextColor;
+        foreach (ToolStripItem item in menu.Items)
+            item.ForeColor = renderer.TextColor;
+        try
+        {
+            int darkFlag = dark ? 1 : 0;
+            int round = DwmwcpRound;
+            DwmSetWindowAttribute(menu.Handle, DwmwaUseImmersiveDarkMode, ref darkFlag, sizeof(int));
+            DwmSetWindowAttribute(menu.Handle, DwmwaWindowCornerPreference, ref round, sizeof(int));
+        }
+        catch { }
+    }
 
     private static Icon CreateCharybdisIcon()
     {
@@ -190,9 +304,27 @@ internal sealed class LayerPeek : Form
                     throw new InvalidOperationException("Ctrl+Alt+K is unavailable. Layer Peek may already be running, or another app may be using the shortcut. Windows error: " + Marshal.GetLastWin32Error());
 
                 ContextMenuStrip menu = new ContextMenuStrip();
-                menu.Items.Add("Show / Hide (Ctrl+Alt+K)", null, delegate { window.Toggle(); });
-                menu.Items.Add(new ToolStripSeparator());
-                menu.Items.Add("Exit Layer Peek", null, delegate { window.RequestExit(); });
+                menu.ShowImageMargin = false;
+                menu.Padding = new Padding(0, 5, 0, 5);
+                menu.Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
+
+                ToolStripMenuItem toggleItem = new ToolStripMenuItem("Show / Hide (Ctrl+Alt+K)");
+                toggleItem.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+                toggleItem.Padding = new Padding(10, 4, 14, 4);
+                toggleItem.Click += delegate { window.Toggle(); };
+
+                ToolStripSeparator sep = new ToolStripSeparator();
+                sep.Padding = new Padding(0, 2, 0, 2);
+
+                ToolStripMenuItem exitItem = new ToolStripMenuItem("Exit Layer Peek");
+                exitItem.Padding = new Padding(10, 4, 14, 4);
+                exitItem.Click += delegate { window.RequestExit(); };
+
+                menu.Items.Add(toggleItem);
+                menu.Items.Add(sep);
+                menu.Items.Add(exitItem);
+                menu.Opening += delegate { ApplyModernMenuTheme(menu); };
+                ApplyModernMenuTheme(menu);
 
                 using (Icon trayIcon = CreateCharybdisIcon())
                 {
