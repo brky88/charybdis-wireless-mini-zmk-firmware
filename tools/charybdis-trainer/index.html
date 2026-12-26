@@ -509,7 +509,9 @@
 
     // Practical typing modes
     { id:"calc",      group:"practical", label:"Calculator",     color:LAYER_COLORS.NUM,    type:"text" },
-    { id:"code",      group:"practical", label:"Coding",         color:LAYER_COLORS.SYM,    type:"text" },
+    { id:"code_py",   group:"practical", label:"Python",         color:LAYER_COLORS.SYM,    type:"text" },
+    { id:"code_web",  group:"practical", label:"HTML + CSS",     color:LAYER_COLORS.EXTRAS, type:"text" },
+    { id:"code_cpp",  group:"practical", label:"C++",            color:LAYER_COLORS.SLOW,   type:"text" },
     { id:"text_lc",   group:"practical", label:"Typing (lc)",    color:LAYER_COLORS.BASE,   type:"text" },
     { id:"text_caps", group:"practical", label:"Typing (Caps)",  color:LAYER_COLORS.SCROLL, type:"text" }
   ];
@@ -548,19 +550,41 @@
       "(100 - 15) * 0.25 = 21.25",
       "1024 + 512 + 256 + 128 = 1920"
     ],
-    code: [
-      "const port = 8080; const host = 127.0.0.1;",
-      "if (err != null && code >= 400) { return false; }",
-      "for (let i = 0; i < items.length; i++) { sum += i; }",
-      "fn clamp(v: f32, lo: f32, hi: f32) -> f32 { v }",
-      "const map = { ok: true, id: 42, tags: [a, b] };",
-      "export async function fetchAll(url: string) {}",
-      "git diff --stat HEAD~1 | grep -E (ts|js|md)$",
-      "const out = arr.filter(x => x > 0).map(x => x * 2);",
+    code_py: [
       "def scale(n: int, factor: float = 1.5) -> float:",
-      "ssh -p 2222 admin@10.0.0.5 # deploy worker",
-      "while (n > 0) { res = res + (n % 10); n = n / 10; }",
-      "const cfg = { retry: 3, timeout: 5000, tls: true };"
+      "items = [x * 2 for x in range(10) if x % 2 == 0]",
+      "cfg = {host: 127.0.0.1, port: 8080, debug: True}",
+      "if err is not None and code >= 400: return False",
+      "def clamp(v: float, lo: float, hi: float) -> float:",
+      "names = sorted(users, key=lambda u: u.score)",
+      "with open(path, encoding=utf8) as f: data = f.read()",
+      "for i, val in enumerate(rows): total += val[i]",
+      "def avg(nums: list[int]) -> float: return sum(nums)",
+      "assert 0 <= idx < len(buf) # bounds check"
+    ],
+    code_web: [
+      "<div class=card><h2>Title</h2><p>Ready</p></div>",
+      ".btn:hover { background: #3c3836; color: #ebdbb2; }",
+      "<input type=text id=search name=q placeholder=find>",
+      ".grid { display: flex; gap: 12px; padding: 8px; }",
+      "@media (max-width: 768px) { .nav { width: 100%; } }",
+      "<a href=https://example.com target=_blank>Docs</a>",
+      "#header { border-bottom: 1px solid #504945; }",
+      "<button data-id=42 class=primary>Save</button>",
+      ".mono { font-size: 14px; line-height: 1.5; }",
+      "<ul><li>Item 1</li><li>Item 2</li></ul>"
+    ],
+    code_cpp: [
+      "#include <vector> #include <string> #include <map>",
+      "for (size_t i = 0; i < items.size(); ++i) { sum += i; }",
+      "std::vector<int> nums = {1, 2, 3, 4, 5};",
+      "int clamp(int v, int lo, int hi) { return v; }",
+      "if (ptr != nullptr && ptr->ok) { ptr->run(); }",
+      "std::cout << count << : << total << std::endl;",
+      "auto it = cfg.find(key); if (it != cfg.end()) {}",
+      "const std::string& name = user.get_name();",
+      "template <typename T> T max_val(T a, T b) {}",
+      "void log(const char* msg, int code) { return; }"
     ],
     text_lc: [
       "the quick brown fox jumps over the lazy dog while keeping steady rhythm across both hands",

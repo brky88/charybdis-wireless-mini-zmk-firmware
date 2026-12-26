@@ -19,7 +19,9 @@ Open [index.html](index.html) directly in any modern browser (no server, npm, or
 
 ### Practical Typing
 - **Calculator** — arithmetic, totals, percentages, and currency mixing `NUM`, `SYM`, and `BASE`.
-- **Coding** — realistic JS/TS, Rust, Python, and shell lines across `BASE`, `NUM`, and `SYM`.
+- **Python** — type hints, comprehensions, lambdas, dicts, and `#` comments.
+- **HTML + CSS** — tags, closing slashes, attributes, selectors, hex colors, and `@media` rules.
+- **C++** — includes, templates, `::`, `->`, `<<`, references, pointers, and loops.
 - **Typing (lc)** — lowercase-only English prose for pure base-layer flow and rhythm.
 - **Typing (Caps)** — English sentences with capitalization and punctuation for Shift / home-row mod practice.
 
