@@ -951,6 +951,133 @@
   }
 
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function randFloat(min, max, dec = 2) { return (Math.random() * (max - min) + min).toFixed(dec); }
+  function cap(w) { return w.charAt(0).toUpperCase() + w.slice(1); }
+
+  const WORDS = [
+    "time","year","people","way","day","man","thing","woman","life","child","world","school","state","family","student",
+    "group","country","problem","hand","part","place","case","week","company","system","program","question","work","number","night",
+    "point","home","water","room","mother","area","money","story","fact","month","lot","right","study","book","eye",
+    "job","word","business","issue","side","kind","head","house","service","friend","father","power","hour","game","line",
+    "end","member","law","car","city","name","team","minute","idea","body","back","parent","face","others","level",
+    "office","door","health","person","art","history","party","result","change","morning","reason","research","girl","moment","air",
+    "force","key","layer","thumb","split","board","track","speed","focus","flow","press","hold","shift","switch","calm",
+    "clean","quick","light","sharp","clear","steady","smooth","early","smart","fresh","build","check","learn","train","type",
+    "write","press","reach","trust","relax","move","keep","make","take","find","give","tell","feel","leave","mean",
+    "start","might","close","open","small","large","short","long","young","great","good","better","best","still","every"
+  ];
+  const IDENTS = ["data","user","item","node","list","map","cfg","val","sum","avg","cnt","idx","row","col","buf","pos","len","err","msg","key","tag","url","req","res","tmp","cur","out","src","dst","ptr"];
+  const FUNCS = ["parse","load","save","calc","sync","find","sort","trim","read","send","draw","init","step","test","hash","pack","diff","join","next","prev"];
+  const PY_TYPES = ["int","str","float","bool","list[int]","dict[str, int]","Optional[str]"];
+  const CPP_TYPES = ["int","double","size_t","std::string","auto","const char*","bool"];
+  const HTML_TAGS = ["div","section","main","header","button","span","article","nav","footer","form"];
+  const CSS_PROPS = ["display","padding","margin","gap","color","background","border","font-size","width","height","grid-template-columns","align-items","justify-content"];
+  const CSS_VALS = ["flex","grid","center","12px","16px","24px","100%","#282828","#ebdbb2","#fabd2f","#83a598","1px solid #504945","0 auto","space-between","1rem"];
+  const DIRS = ["src","lib","docs","app","config","tests","tools","scripts","build","assets","data","core"];
+  const FILES = ["index.ts","main.py","app.cpp","styles.css","keymap.yaml","config.json","README.md","utils.rs","build.yml"];
+  const LANGS = ["python","cpp","json","yaml","bash","html","css","js","ts"];
+  const SYM_TOKS = ["~","$","^","&","+","[","]","%","\\","_","<",">","`","-","(",")","*","|","#","{","}","@","/","=","!=","==","=>","->",">=","<=","&&","||"];
+  const GIT_MSGS = ["WIP","fix typo","update map","add tests","clean up","sync docs","refactor"];
+
+  function randSentence(withCaps = false) {
+    const len = randInt(8, 13);
+    const words = Array.from({ length: len }, () => pick(WORDS));
+    if (!withCaps) return words.join(" ");
+    words[0] = cap(words[0]);
+    if (Math.random() < 0.45 && len > 5) {
+      const p = randInt(2, len - 3);
+      words[p] += pick([",", ";", ":", ","]);
+    }
+    if (Math.random() < 0.35 && len > 4) {
+      const p = randInt(1, len - 2);
+      words[p] = pick(["don't","can't","it's","we're","you'll","that's","isn't","won't"]);
+    }
+    return words.join(" ") + pick([".",".","!","?"]);
+  }
+
+  function generateDrill(m) {
+    if (m === "sym") {
+      const count = randInt(11, 15);
+      return Array.from({ length: count }, () => {
+        const r = Math.random();
+        if (r < 0.28) return pick(["()","[]","{}","<>"]);
+        if (r < 0.45) return `${pick(IDENTS)}[${randInt(0,9)}]`;
+        return pick(SYM_TOKS);
+      }).join(" ");
+    }
+    if (m === "num") {
+      const parts = [
+        () => `${randInt(10,192)}.${randInt(0,255)}.${randInt(0,255)}.${randInt(1,254)}`,
+        () => `${randInt(2020,2030)}-${String(randInt(1,12)).padStart(2,"0")}-${String(randInt(1,28)).padStart(2,"0")}`,
+        () => `${String(randInt(0,23)).padStart(2,"0")}:${String(randInt(0,59)).padStart(2,"0")}:${String(randInt(0,59)).padStart(2,"0")}`,
+        () => { const a = randInt(1,9), b = randInt(1,9); return Math.random() < 0.5 ? `${a}+${b}=${a+b}` : `${a+b}-${b}=${a}`; },
+        () => `${randInt(100,999)}`,
+        () => `${randInt(1000,9999)}`
+      ];
+      return Array.from({ length: randInt(5, 7) }, () => pick(parts)()).join(" ");
+    }
+    if (m === "macros") {
+      const parts = [
+        () => `~/${pick(DIRS)}/${pick(DIRS)}/${pick(FILES)}`,
+        () => `\`\`\`${pick(LANGS)} \`\`\``,
+        () => `sudo !!`,
+        () => `git commit -am "${pick(GIT_MSGS)}"`,
+        () => `LGTM - APPROVED!`,
+        () => `${pick(IDENTS)}@${pick(["host","dev","box"])}:~/${pick(DIRS)}$`
+      ];
+      return Array.from({ length: randInt(2, 3) }, () => pick(parts)()).join(" ");
+    }
+    if (m === "calc") {
+      const templates = [
+        () => { const a = Number(randFloat(10, 250)), b = Number(randFloat(5, 99)), c = Number(randFloat(1, 40)); return `${a.toFixed(2)} + ${b.toFixed(2)} - ${c.toFixed(2)} = ${(a+b-c).toFixed(2)}`; },
+        () => { const a = randInt(12, 99), b = randInt(2, 25); return `(${a} * ${b}) + ${randInt(10, 199)} = ${a * b + randInt(10, 199)}`; },
+        () => { const p = randFloat(5, 45, 1), v = randInt(100, 950); return `${p}% * $${v} = $${(v * Number(p) / 100).toFixed(2)}`; },
+        () => { const a = randInt(100, 900), b = randInt(2, 12); return `${a} / ${b} = ${(a / b).toFixed(2)} (${a} - ${randInt(10,90)})`; }
+      ];
+      return pick(templates)();
+    }
+    if (m === "code_py") {
+      const a = pick(IDENTS), b = pick(IDENTS), f = pick(FUNCS), t = pick(PY_TYPES), n = randInt(2, 50);
+      const templates = [
+        () => `def ${f}(${a}: ${t}) -> ${pick(PY_TYPES)}: return ${a} if ${a} else ${n}`,
+        () => `${a} = [${b} * ${randInt(2,9)} for ${b} in range(${n}) if ${b} % ${randInt(2,5)} == 0]`,
+        () => `${a} = {"${b}": ${n}, "ok": True, "rate": ${randFloat(0.1, 9.9, 1)}} # ${pick(WORDS)}`,
+        () => `if ${a} >= ${n} and ${b} != "${pick(WORDS)}": print(f"{${a}} -> {${b}}")`,
+        () => `with open("~/${pick(DIRS)}/${pick(FILES)}", "r") as ${a}: ${b} = ${a}.read().strip()`
+      ];
+      return pick(templates)();
+    }
+    if (m === "code_web") {
+      const tag = pick(HTML_TAGS), cls = pick(IDENTS), p1 = pick(CSS_PROPS), v1 = pick(CSS_VALS), p2 = pick(CSS_PROPS), v2 = pick(CSS_VALS);
+      const templates = [
+        () => `<${tag} class="${cls}" id="${pick(IDENTS)}">${cap(pick(WORDS))} ${pick(WORDS)}</${tag}>`,
+        () => `.${cls} { ${p1}: ${v1}; ${p2}: ${v2}; }`,
+        () => `@media (max-width: ${pick(["640px","768px","1024px"])}) { .${cls} { ${p1}: ${v1}; } }`,
+        () => `<a href="https://example.com/${pick(DIRS)}" target="_blank">${cap(pick(WORDS))}</a>`,
+        () => `:root { --${cls}: #${randInt(0x100000, 0xffffff).toString(16)}; --gap: ${randInt(4,24)}px; }`
+      ];
+      return pick(templates)();
+    }
+    if (m === "code_cpp") {
+      const a = pick(IDENTS), b = pick(IDENTS), f = pick(FUNCS), t = pick(CPP_TYPES), n = randInt(2, 64);
+      const templates = [
+        () => `${t} ${a} = ${f}(${b}, ${n}); // ${pick(WORDS)} ${pick(WORDS)}`,
+        () => `std::vector<${pick(["int","double","std::string"])}> ${a} = {${randInt(1,9)}, ${randInt(10,49)}, ${randInt(50,99)}};`,
+        () => `for (size_t i = 0; i < ${a}->size(); ++i) { std::cout << ${a}->at(i) << "\\n"; }`,
+        () => `if (${a} != nullptr && ${b} >= ${n}) { return ${a}->${f}(); }`,
+        () => `#include <${pick(["vector","string","iostream","map","algorithm"])}> // std::${f}`
+      ];
+      return pick(templates)();
+    }
+    if (m === "text_lc") {
+      return `${randSentence(false)} ${randSentence(false)}`;
+    }
+    if (m === "text_caps") {
+      return `${randSentence(true)} ${randSentence(true)}`;
+    }
+    return randSentence(false);
+  }
 
   function shuffle(arr) {
     const a = arr.slice();
@@ -980,7 +1107,7 @@
 
     const curMode = MODES.find(m => m.id === mode);
     if (curMode.type === "text") {
-      promptText = pick(TEXT_DRILLS[mode]);
+      promptText = generateDrill(mode);
       $("prompt").style.display = "block";
       $("actionPad").classList.remove("show");
       renderPrompt();
