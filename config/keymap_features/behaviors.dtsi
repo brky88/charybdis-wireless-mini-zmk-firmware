@@ -275,5 +275,12 @@
             bindings      = <&ht_right_tp RCMD SQT>, <&kp DQT>;
             mods          = <(MOD_LSFT | MOD_RSFT)>;
         };
+
+        mm_fslh_bslh: slash_backslash {
+            compatible    = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings      = <&kp FSLH>, <&kp BSLH>;
+            mods          = <(MOD_LSFT | MOD_RSFT)>;
+        };
     };
 };
