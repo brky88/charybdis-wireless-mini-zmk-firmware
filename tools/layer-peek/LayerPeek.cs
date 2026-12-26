@@ -145,7 +145,7 @@ internal sealed class LayerPeek : Form
             Rectangle r = e.ImageRectangle;
             float size = 6f;
             float x = r.Left + (r.Width - size) / 2f;
-            float y = r.Top + (r.Height - size) / 2f;
+            float y = (e.Item.Height - size) / 2f;
             using (SolidBrush dot = new SolidBrush(text))
                 e.Graphics.FillEllipse(dot, x, y, size, size);
         }
