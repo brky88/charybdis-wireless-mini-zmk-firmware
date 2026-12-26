@@ -453,6 +453,15 @@ internal sealed class LayerPeek : Form
         return base.ProcessCmdKey(ref msg, keyData);
     }
 
+    private static void SnapSubMenuToParent(ContextMenuStrip parent, ToolStripDropDownMenu subMenu)
+    {
+        int gap = 1;
+        if (subMenu.Left >= parent.Left)
+            subMenu.Left = parent.Right + gap;
+        else
+            subMenu.Left = parent.Left - subMenu.Width - gap;
+    }
+
     private static ToolStripDropDownMenu CreateStyledSubMenu(ToolStripMenuItem parent)
     {
         ToolStripDropDownMenu dropDown = (ToolStripDropDownMenu)parent.DropDown;
@@ -630,6 +639,14 @@ internal sealed class LayerPeek : Form
                 {
                     refreshLabels();
                     ApplyModernMenuTheme(opacityDropDown);
+                };
+                scaleDropDown.Opened += delegate
+                {
+                    SnapSubMenuToParent(menu, scaleDropDown);
+                };
+                opacityDropDown.Opened += delegate
+                {
+                    SnapSubMenuToParent(menu, opacityDropDown);
                 };
                 menu.Opening += delegate
                 {
