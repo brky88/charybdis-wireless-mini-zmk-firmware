@@ -361,7 +361,7 @@
     <div class="stage" id="stage" tabindex="0">
       <div class="hint-bar">
         <div id="hintText">Click here or start typing.</div>
-        <div id="progressText">0 / 0</div>
+        <div><span id="lastKeyBadge" style="margin-right:12px;color:var(--muted)">Last key: —</span><span id="progressText">0 / 0</span></div>
       </div>
 
       <div class="prompt" id="prompt"></div>
@@ -531,9 +531,10 @@
     { match:e => e.altKey && e.key.toLowerCase()==="n", title:"Alt + N", sub:"Hold S (L-Alt) + tap N", keys:[14,30], layer:"HRM" }
   ];
 
-  // State
+  // State (wrapped in try/catch so file:// strict storage never breaks startup)
   const STORAGE_KEY = "charybdis-trainer-v1";
-  const persisted = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  let persisted = {};
+  try { persisted = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch {}
   let bestWpm = persisted.bestWpm || 0;
   let weakMap = persisted.weakMap || {};
 
@@ -556,7 +557,7 @@
   const $ = id => document.getElementById(id);
 
   function save() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ bestWpm, weakMap }));
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ bestWpm, weakMap })); } catch {}
   }
 
   function recordLayer(layer, ok) {
@@ -841,6 +842,8 @@
   }
 
   function onKeyDown(e) {
+    const kLabel = e.key === " " ? "Space" : e.key;
+    $("lastKeyBadge").textContent = "Last key: " + kLabel;
     if (e.key === "Tab") { e.preventDefault(); startDrill(); return; }
     if (done && e.key === "Enter") { e.preventDefault(); startDrill(); return; }
     if (done) return;
@@ -954,7 +957,8 @@
     $("stage").focus();
   };
 
-  window.addEventListener("keydown", onKeyDown);
+  document.addEventListener("keydown", onKeyDown, true);
+  $("stage").addEventListener("click", () => $("stage").focus());
   buildKeyboard();
   renderModes();
   startDrill();
