@@ -295,9 +295,7 @@ text.br  { font-family: "JetBrainsMono Nerd Font"; fill: var(--all-corner); font
 </g>
 <g transform="translate(38, 218)" class="key keypos-24">
 <rect rx="6" ry="6" x="-36" y="-36" width="72" height="72" class="key"/>
-<text x="0" y="0" class="key tap">
-<tspan x="0" dy="-0.38em">CLIP</tspan><tspan x="0" dy="1.5em">HIST</tspan>
-</text>
+<text x="0" y="0" class="key tap">CLIP</text>
 <text x="0" y="-34" class="key shifted"><tspan style="font-size: 88%">Alt+SNIP</tspan></text>
 </g>
 <g transform="translate(114, 218)" class="key keypos-25">
