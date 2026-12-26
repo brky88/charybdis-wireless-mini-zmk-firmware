@@ -387,6 +387,40 @@
       max-height: 220px;
       overflow-y: auto;
     }
+    .chart-wrap {
+      margin-bottom: 12px;
+      background: var(--key-bg);
+      border: 1px solid var(--surface-2);
+      border-radius: 6px;
+      padding: 10px 12px 8px;
+    }
+    .chart-legend {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .chart-legend .items {
+      display: flex;
+      gap: 14px;
+    }
+    .chart-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    #historyChart {
+      width: 100%;
+      height: 150px;
+      display: block;
+    }
   </style>
 </head>
 <body>
@@ -467,6 +501,16 @@
 
     <div class="history-panel">
       <h3 id="historyTitle">Recent attempts</h3>
+      <div class="chart-wrap" id="chartWrap" style="display:none">
+        <div class="chart-legend">
+          <div class="items">
+            <span><span class="chart-dot" style="background:var(--num)"></span>WPM</span>
+            <span><span class="chart-dot" style="background:var(--bad)"></span>Errors</span>
+          </div>
+          <span id="chartRange">Oldest → Newest</span>
+        </div>
+        <svg id="historyChart" viewBox="0 0 800 150" preserveAspectRatio="none"></svg>
+      </div>
       <div class="history-scroll" id="historyList"><span class="empty">No attempts yet for this mode.</span></div>
     </div>
   </div>
@@ -730,11 +774,67 @@
     }, 100);
   }
 
+  function renderChart(rows) {
+    const chartWrap = $("chartWrap");
+    const svg = $("historyChart");
+    if (!rows.length) {
+      chartWrap.style.display = "none";
+      svg.innerHTML = "";
+      return;
+    }
+    chartWrap.style.display = "block";
+    // Plot chronologically oldest -> newest
+    const data = rows.slice().reverse();
+    const W = 800, H = 150;
+    const padL = 34, padR = 34, padT = 12, padB = 22;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const maxWpm = Math.max(20, Math.ceil(Math.max(...data.map(r => r.wpm || 0)) / 10) * 10);
+    const maxErr = Math.max(5, Math.ceil(Math.max(...data.map(r => r.errs || 0)) / 5) * 5);
+    const xAt = i => data.length === 1 ? padL + plotW / 2 : padL + (i / (data.length - 1)) * plotW;
+    const yWpm = v => padT + plotH - (Math.min(v, maxWpm) / maxWpm) * plotH;
+    const yErr = v => padT + plotH - (Math.min(v, maxErr) / maxErr) * plotH;
+
+    let out = "";
+    // Horizontal grid + left (WPM) & right (Errors) axis labels
+    for (let g = 0; g <= 4; g++) {
+      const y = padT + (g / 4) * plotH;
+      const wVal = Math.round(maxWpm * (1 - g / 4));
+      const eVal = Math.round(maxErr * (1 - g / 4));
+      out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#3c3836" stroke-width="1"/>`;
+      out += `<text x="${padL - 6}" y="${y + 3}" text-anchor="end" font-size="9" fill="#fabd2f">${wVal}</text>`;
+      out += `<text x="${W - padR + 6}" y="${y + 3}" text-anchor="start" font-size="9" fill="#fb4934">${eVal}</text>`;
+    }
+
+    if (data.length > 1) {
+      const wPts = data.map((r, i) => `${xAt(i).toFixed(1)},${yWpm(r.wpm || 0).toFixed(1)}`).join(" ");
+      const ePts = data.map((r, i) => `${xAt(i).toFixed(1)},${yErr(r.errs || 0).toFixed(1)}`).join(" ");
+      out += `<polyline fill="none" stroke="#fabd2f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${wPts}"/>`;
+      out += `<polyline fill="none" stroke="#fb4934" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${ePts}"/>`;
+    }
+
+    data.forEach((r, i) => {
+      const x = xAt(i).toFixed(1);
+      const wy = yWpm(r.wpm || 0).toFixed(1);
+      const ey = yErr(r.errs || 0).toFixed(1);
+      const errCount = r.errs != null ? r.errs : 0;
+      const tip = `#${i + 1}: ${r.wpm} WPM · ${errCount} err · ${r.acc}% · ${formatTime(r.timeMs)}`;
+      out += `<circle cx="${x}" cy="${wy}" r="3.2" fill="#fabd2f"><title>${tip}</title></circle>`;
+      out += `<circle cx="${x}" cy="${ey}" r="3.2" fill="#fb4934"><title>${tip}</title></circle>`;
+      if (data.length <= 12 || i === 0 || i === data.length - 1 || i % Math.ceil(data.length / 8) === 0) {
+        out += `<text x="${x}" y="${H - 6}" text-anchor="middle" font-size="9" fill="#a89984">#${i + 1}</text>`;
+      }
+    });
+
+    svg.innerHTML = out;
+  }
+
   function renderHistory() {
     const curMode = MODES.find(m => m.id === mode);
     const label = curMode ? curMode.label : mode;
     $("historyTitle").textContent = `Recent attempts — ${label} (most recent first)`;
     const rows = historyMap[mode] || [];
+    renderChart(rows);
     const wrap = $("historyList");
     if (!rows.length) {
       wrap.innerHTML = `<span class="empty">No attempts yet for ${label}.</span>`;
@@ -744,9 +844,10 @@
       const dt = new Date(r.ts);
       const when = dt.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
       const sw = r.switchMs != null ? `${r.switchMs} ms` : "—";
-      return `<tr><td>${when}</td><td><b>${r.wpm}</b></td><td>${r.acc}%</td><td>${formatTime(r.timeMs)}</td><td>${sw}</td></tr>`;
+      const errs = r.errs != null ? r.errs : "—";
+      return `<tr><td>${when}</td><td><b style="color:var(--num)">${r.wpm}</b></td><td>${r.acc}%</td><td style="color:var(--bad)">${errs}</td><td>${formatTime(r.timeMs)}</td><td>${sw}</td></tr>`;
     }).join("");
-    wrap.innerHTML = `<table class="history-table"><thead><tr><th>When</th><th>WPM</th><th>Acc</th><th>Time</th><th>Switch Avg</th></tr></thead><tbody>${body}</tbody></table>`;
+    wrap.innerHTML = `<table class="history-table"><thead><tr><th>When</th><th>WPM</th><th>Acc</th><th>Errors</th><th>Time</th><th>Switch Avg</th></tr></thead><tbody>${body}</tbody></table>`;
   }
 
   function recordLayer(layer, ok) {
@@ -990,7 +1091,7 @@
     const avgSwNum = switchTimes.length ? Math.round(switchTimes.reduce((a,b)=>a+b,0) / switchTimes.length) : null;
     const avgSw = avgSwNum != null ? avgSwNum + " ms" : "—";
     if (!Array.isArray(historyMap[mode])) historyMap[mode] = [];
-    historyMap[mode].unshift({ ts: Date.now(), wpm, acc, timeMs: Math.round(elapsedMs), switchMs: avgSwNum });
+    historyMap[mode].unshift({ ts: Date.now(), wpm, acc, errs: totalMiss, timeMs: Math.round(elapsedMs), switchMs: avgSwNum });
     if (historyMap[mode].length > 50) historyMap[mode].length = 50;
     save();
     $("doneSummary").textContent = `Done! ${wpm} WPM · ${acc}% acc · ${formatTime(elapsedMs)} · Layer switch avg: ${avgSw}`;
