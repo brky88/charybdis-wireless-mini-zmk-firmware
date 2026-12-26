@@ -207,10 +207,43 @@ internal sealed class LayerPeek : Form
 
     private readonly Bitmap preview;
     private bool allowClose;
+    private int scalePercent;
+
+    private static readonly int[] ScaleOptions = { 50, 60, 70, 80 };
+
+    private static string SettingsPath
+    {
+        get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "scale.txt"); }
+    }
+
+    private static int LoadScalePercent()
+    {
+        try
+        {
+            if (File.Exists(SettingsPath))
+            {
+                int value;
+                if (int.TryParse(File.ReadAllText(SettingsPath).Trim(), out value))
+                {
+                    foreach (int opt in ScaleOptions)
+                        if (opt == value) return value;
+                }
+            }
+        }
+        catch { }
+        return 50;
+    }
+
+    private static void SaveScalePercent(int percent)
+    {
+        try { File.WriteAllText(SettingsPath, percent.ToString()); }
+        catch { }
+    }
 
     private LayerPeek(Bitmap preview)
     {
         this.preview = preview;
+        scalePercent = LoadScalePercent();
         Text = "Charybdis Layers | Ctrl+Alt+K, Esc, or X: hide";
         TopMost = true;
         ShowInTaskbar = false;
@@ -226,6 +259,30 @@ internal sealed class LayerPeek : Form
             SizeMode = PictureBoxSizeMode.Zoom,
             TabStop = false
         });
+    }
+
+    private void SetScalePercent(int percent)
+    {
+        scalePercent = percent;
+        SaveScalePercent(percent);
+        if (Visible)
+            ApplyScaleAndCenter();
+    }
+
+    private void ApplyScaleAndCenter()
+    {
+        // Re-evaluate the monitor each time, including after a docking change.
+        Rectangle work = Screen.FromPoint(Cursor.Position).WorkingArea;
+        // Measure the frame so the whole popup fits within the configured screen fraction.
+        Size frame = SizeFromClientSize(Size.Empty);
+        double fraction = scalePercent / 100.0;
+        int maxW = Math.Max(1, (int)(work.Width * fraction) - frame.Width);
+        int maxH = Math.Max(1, (int)(work.Height * fraction) - frame.Height);
+        double scale = Math.Min((double)maxW / preview.Width, (double)maxH / preview.Height);
+        ClientSize = new Size(Math.Max(1, (int)(preview.Width * scale)),
+                              Math.Max(1, (int)(preview.Height * scale)));
+        Location = new Point(work.Left + (work.Width - Width) / 2,
+                             work.Top + (work.Height - Height) / 2);
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
@@ -249,17 +306,7 @@ internal sealed class LayerPeek : Form
     {
         if (Visible) { Hide(); return; }
 
-        // Re-evaluate the monitor each time, including after a docking change.
-        Rectangle work = Screen.FromPoint(Cursor.Position).WorkingArea;
-        // Measure the frame so the whole popup fits within the half-screen limits.
-        Size frame = SizeFromClientSize(Size.Empty);
-        int maxW = Math.Max(1, work.Width / 2 - frame.Width);
-        int maxH = Math.Max(1, work.Height / 2 - frame.Height);
-        double scale = Math.Min((double)maxW / preview.Width, (double)maxH / preview.Height);
-        ClientSize = new Size(Math.Max(1, (int)(preview.Width * scale)),
-                              Math.Max(1, (int)(preview.Height * scale)));
-        Location = new Point(work.Left + (work.Width - Width) / 2,
-                             work.Top + (work.Height - Height) / 2);
+        ApplyScaleAndCenter();
         Show();
         Activate();
     }
@@ -313,17 +360,42 @@ internal sealed class LayerPeek : Form
                 toggleItem.Padding = new Padding(10, 4, 14, 4);
                 toggleItem.Click += delegate { window.Toggle(); };
 
-                ToolStripSeparator sep = new ToolStripSeparator();
-                sep.Padding = new Padding(0, 2, 0, 2);
+                ToolStripSeparator sep1 = new ToolStripSeparator();
+                sep1.Padding = new Padding(0, 2, 0, 2);
+
+                ToolStripMenuItem[] scaleItems = new ToolStripMenuItem[ScaleOptions.Length];
+                for (int i = 0; i < ScaleOptions.Length; i++)
+                {
+                    int pct = ScaleOptions[i];
+                    ToolStripMenuItem item = new ToolStripMenuItem("Scale: " + pct + "%");
+                    item.Padding = new Padding(10, 4, 14, 4);
+                    item.Tag = pct;
+                    item.Click += delegate { window.SetScalePercent(pct); };
+                    scaleItems[i] = item;
+                }
+
+                ToolStripSeparator sep2 = new ToolStripSeparator();
+                sep2.Padding = new Padding(0, 2, 0, 2);
 
                 ToolStripMenuItem exitItem = new ToolStripMenuItem("Exit Layer Peek");
                 exitItem.Padding = new Padding(10, 4, 14, 4);
                 exitItem.Click += delegate { window.RequestExit(); };
 
                 menu.Items.Add(toggleItem);
-                menu.Items.Add(sep);
+                menu.Items.Add(sep1);
+                foreach (ToolStripMenuItem item in scaleItems)
+                    menu.Items.Add(item);
+                menu.Items.Add(sep2);
                 menu.Items.Add(exitItem);
-                menu.Opening += delegate { ApplyModernMenuTheme(menu); };
+                menu.Opening += delegate
+                {
+                    foreach (ToolStripMenuItem item in scaleItems)
+                    {
+                        int pct = (int)item.Tag;
+                        item.Text = (pct == window.scalePercent ? "●  " : "    ") + "Scale: " + pct + "%";
+                    }
+                    ApplyModernMenuTheme(menu);
+                };
                 ApplyModernMenuTheme(menu);
 
                 using (Icon trayIcon = CreateCharybdisIcon())
