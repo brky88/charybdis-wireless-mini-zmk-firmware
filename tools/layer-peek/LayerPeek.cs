@@ -135,8 +135,9 @@ internal sealed class LayerPeek : Form
 
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
         {
-            e.TextColor = text;
-            base.OnRenderItemText(e);
+            Rectangle textRect = new Rectangle(e.TextRectangle.Left, 0, e.TextRectangle.Width, e.Item.Height);
+            TextFormatFlags flags = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+            TextRenderer.DrawText(e.Graphics, e.Text, e.TextFont, textRect, text, flags);
         }
 
         protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
