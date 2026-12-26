@@ -9,7 +9,7 @@ if not exist "%compiler%" (
   pause
   exit /b 1
 )
-"%compiler%" /nologo /target:winexe /platform:anycpu /r:System.Drawing.dll /r:System.Windows.Forms.dll /out:"%app%" "%~dp0LayerPeek.cs"
+"%compiler%" /nologo /target:winexe /platform:anycpu /r:System.Drawing.dll /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /out:"%app%" "%~dp0LayerPeek.cs"
 if errorlevel 1 (
   echo Layer Peek could not be built.
   pause

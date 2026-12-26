@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 internal sealed class LayerPeek : Form
@@ -205,45 +206,76 @@ internal sealed class LayerPeek : Form
         }
     }
 
+    private sealed class LayerPeekSettings
+    {
+        public int ScalePercent { get; set; }
+
+        public LayerPeekSettings()
+        {
+            ScalePercent = 50;
+        }
+    }
+
     private readonly Bitmap preview;
+    private readonly LayerPeekSettings settings;
     private bool allowClose;
-    private int scalePercent;
 
     private static readonly int[] ScaleOptions = { 50, 60, 70, 80 };
 
     private static string SettingsPath
     {
-        get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "scale.txt"); }
+        get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings.json"); }
     }
 
-    private static int LoadScalePercent()
+    private static LayerPeekSettings LoadSettings()
     {
+        LayerPeekSettings loaded = new LayerPeekSettings();
         try
         {
             if (File.Exists(SettingsPath))
             {
+                JavaScriptSerializer serializer = new JavaScriptSerializer();
+                LayerPeekSettings parsed = serializer.Deserialize<LayerPeekSettings>(File.ReadAllText(SettingsPath));
+                if (parsed != null && IsValidScale(parsed.ScalePercent))
+                    loaded.ScalePercent = parsed.ScalePercent;
+                return loaded;
+            }
+
+            // Migrate legacy scale.txt if present.
+            string legacyPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "scale.txt");
+            if (File.Exists(legacyPath))
+            {
                 int value;
-                if (int.TryParse(File.ReadAllText(SettingsPath).Trim(), out value))
-                {
-                    foreach (int opt in ScaleOptions)
-                        if (opt == value) return value;
-                }
+                if (int.TryParse(File.ReadAllText(legacyPath).Trim(), out value) && IsValidScale(value))
+                    loaded.ScalePercent = value;
+                SaveSettings(loaded);
             }
         }
         catch { }
-        return 50;
+        return loaded;
     }
 
-    private static void SaveScalePercent(int percent)
+    private static bool IsValidScale(int percent)
     {
-        try { File.WriteAllText(SettingsPath, percent.ToString()); }
+        foreach (int opt in ScaleOptions)
+            if (opt == percent) return true;
+        return false;
+    }
+
+    private static void SaveSettings(LayerPeekSettings settings)
+    {
+        try
+        {
+            JavaScriptSerializer serializer = new JavaScriptSerializer();
+            File.WriteAllText(SettingsPath, serializer.Serialize(settings));
+        }
         catch { }
     }
 
     private LayerPeek(Bitmap preview)
     {
         this.preview = preview;
-        scalePercent = LoadScalePercent();
+        settings = LoadSettings();
         Text = "Charybdis Layers | Ctrl+Alt+K, Esc, or X: hide";
         TopMost = true;
         ShowInTaskbar = false;
@@ -263,8 +295,8 @@ internal sealed class LayerPeek : Form
 
     private void SetScalePercent(int percent)
     {
-        scalePercent = percent;
-        SaveScalePercent(percent);
+        settings.ScalePercent = percent;
+        SaveSettings(settings);
         if (Visible)
             ApplyScaleAndCenter();
     }
@@ -275,7 +307,7 @@ internal sealed class LayerPeek : Form
         Rectangle work = Screen.FromPoint(Cursor.Position).WorkingArea;
         // Measure the frame so the whole popup fits within the configured screen fraction.
         Size frame = SizeFromClientSize(Size.Empty);
-        double fraction = scalePercent / 100.0;
+        double fraction = settings.ScalePercent / 100.0;
         int maxW = Math.Max(1, (int)(work.Width * fraction) - frame.Width);
         int maxH = Math.Max(1, (int)(work.Height * fraction) - frame.Height);
         double scale = Math.Min((double)maxW / preview.Width, (double)maxH / preview.Height);
@@ -400,7 +432,7 @@ internal sealed class LayerPeek : Form
                     foreach (ToolStripMenuItem item in scaleItems)
                     {
                         int pct = (int)item.Tag;
-                        item.Text = (pct == window.scalePercent ? "●  " : "    ") + pct + "%";
+                        item.Text = (pct == window.settings.ScalePercent ? "●  " : "    ") + pct + "%";
                     }
                     bool dark = IsSystemDarkMode();
                     ModernMenuRenderer r = new ModernMenuRenderer(dark);
@@ -421,7 +453,7 @@ internal sealed class LayerPeek : Form
 
                 menu.Opening += delegate
                 {
-                    scaleMenu.Text = "Scale (" + window.scalePercent + "%)";
+                    scaleMenu.Text = "Scale (" + window.settings.ScalePercent + "%)";
                     ApplyModernMenuTheme(menu);
                 };
                 ApplyModernMenuTheme(menu);

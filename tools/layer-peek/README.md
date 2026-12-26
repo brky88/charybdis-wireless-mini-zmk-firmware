@@ -14,7 +14,7 @@ Lightweight Windows popup utility for viewing the Charybdis cheat sheet (`layers
 - Starts **hidden** (does not pass a main form to `Application.Run()`, avoiding a small initial window on launch).
 - Global hotkey **`Ctrl+Alt+K`** toggles the popup.
 - Centers on the monitor currently **under the mouse cursor** (re-evaluated on every toggle).
-- Sizes within **50%** (default), **60%**, **70%**, or **80%** of the monitor's usable working area width and height, preserving image aspect ratio. Change via the tray icon menu; saved to `scale.txt` alongside `LayerPeek.exe`.
+- Sizes within **50%** (default), **60%**, **70%**, or **80%** of the monitor's usable working area width and height, preserving image aspect ratio. Change via the tray icon **`Scale`** submenu; saved to `settings.json` alongside `LayerPeek.exe`.
 - **`Esc`**, **`X`** (window close button), or pressing **`Ctrl+Alt+K`** again **hides** the popup (keeps Layer Peek running in the background).
 - **System tray icon:** Right-click the tray icon → **Exit Layer Peek** to quit (double-click toggles the popup).
 - Reads `layers.png` from the same directory as `LayerPeek.exe`.
