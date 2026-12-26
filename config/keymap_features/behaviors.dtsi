@@ -234,6 +234,13 @@
             bindings = <&combo_all_windows_hold &combo_all_windows_tap>; // hold, tap
         };
 
+        mm_win_search: win_or_search {
+            compatible    = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings      = <&kp LGUI>, <&kp C_AC_SEARCH>;
+            mods          = <(MOD_LALT | MOD_RALT)>;
+        };
+
         mm_qm_ex: question_exclamation {
             compatible    = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
