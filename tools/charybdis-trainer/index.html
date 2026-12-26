@@ -476,6 +476,69 @@
       background: var(--key-bg);
       font-weight: 700;
     }
+    .cmp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .cmp-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+    }
+    .cmp-card .cmp-title {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .cmp-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+      margin: 4px 0;
+    }
+    .cmp-row .lbl { color: var(--muted); font-size: 11px; }
+    .cmp-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cmp-bar-item {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 10px;
+      align-items: center;
+      font-size: 11px;
+    }
+    .bar-track {
+      background: var(--key-bg);
+      border: 1px solid var(--surface-2);
+      border-radius: 4px;
+      height: 12px;
+      position: relative;
+      overflow: hidden;
+      margin: 2px 0;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.2s;
+    }
+    .bar-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .bar-line .val {
+      min-width: 56px;
+      font-size: 10px;
+      color: var(--muted);
+      text-align: right;
+    }
   </style>
 </head>
 <body>
@@ -584,6 +647,13 @@
     <div id="statsView" class="stats-view">
       <div class="mode-groups">
         <div class="mode-group">
+          <span class="mode-group-label">View</span>
+          <div class="modes">
+            <button id="statsTabSingle" class="active" style="--accent:var(--extras)">Active Input</button>
+            <button id="statsTabCompare" style="--accent:var(--num)">Compare Inputs</button>
+          </div>
+        </div>
+        <div class="mode-group">
           <span class="mode-group-label">Filter</span>
           <div class="modes" id="statsModesAll"></div>
         </div>
@@ -597,6 +667,7 @@
         </div>
       </div>
 
+      <div id="statsSinglePanel" style="display:flex;flex-direction:column;gap:16px;">
       <div class="stats" id="globalKpis"></div>
 
       <div class="kb-wrap">
@@ -618,6 +689,25 @@
       <div class="history-panel">
         <h3>Category Breakdown</h3>
         <div class="history-scroll" id="categorySummary"></div>
+      </div>
+      </div>
+
+      <div id="statsComparePanel" style="display:none;flex-direction:column;gap:16px;">
+        <div class="cmp-grid" id="compareKpis"></div>
+        <div class="history-panel">
+          <div class="chart-legend" style="margin-bottom:10px;">
+            <span id="compareBarTitle" style="font-weight:700;color:var(--text);">Avg WPM Comparison by Category</span>
+            <div class="items">
+              <span><span class="chart-dot" style="background:var(--num)"></span>Charybdis</span>
+              <span><span class="chart-dot" style="background:var(--extras)"></span>Standard QWERTY</span>
+            </div>
+          </div>
+          <div class="cmp-bars" id="compareBars"></div>
+        </div>
+        <div class="history-panel">
+          <h3>Side-by-Side Comparison Table</h3>
+          <div class="history-scroll" id="compareTable"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -862,6 +952,7 @@
 
   let mode = persisted.mode && MODES.some(m => m.id === persisted.mode) ? persisted.mode : "sym";
   let statsFilter = "all";
+  let statsSubView = "single";
   let showingStats = false;
   let typingSub = persisted.typingSub || "real";
   let showGuide = persisted.showGuide !== undefined ? persisted.showGuide : true;
@@ -1075,6 +1166,112 @@
       return `<tr><td style="color:${m.color};font-weight:700">${m.label}</td><td>${mRows.length}</td><td>${mAvgWpm}</td><td style="color:var(--num)">${mMax10}</td><td>${mAvgAcc}%</td><td style="color:var(--bad)">${mErrs}</td><td>${formatTime(mTime)}</td><td>${vsBench}</td></tr>`;
     }).join("");
     $("categorySummary").innerHTML = `<table class="history-table"><thead><tr><th>Category</th><th>Runs</th><th>Avg WPM</th><th>Max (10c)</th><th>Avg Acc</th><th>Errors</th><th>Time</th><th>vs QWERTY</th></tr></thead><tbody>${tRows}</tbody></table>`;
+
+    renderCompareStats(targetModes);
+  }
+
+  function summarizeRows(rows) {
+    if (!rows.length) return { runs: 0, avgWpm: 0, bestWpm: 0, max10: 0, avgAcc: 0, errs: 0, avgSw: null, timeMs: 0 };
+    const swRows = rows.filter(r => r.switchMs != null);
+    return {
+      runs: rows.length,
+      avgWpm: Math.round(rows.reduce((s, r) => s + (r.wpm || 0), 0) / rows.length),
+      bestWpm: Math.max(...rows.map(r => r.wpm || 0)),
+      max10: Math.max(...rows.map(r => r.maxWpm10 || 0)),
+      avgAcc: Math.round(rows.reduce((s, r) => s + (r.acc || 0), 0) / rows.length),
+      errs: rows.reduce((s, r) => s + (r.errs || 0), 0),
+      avgSw: swRows.length ? Math.round(swRows.reduce((s, r) => s + r.switchMs, 0) / swRows.length) : null,
+      timeMs: rows.reduce((s, r) => s + (r.timeMs || 0), 0)
+    };
+  }
+
+  function renderCompareStats(targetModes) {
+    const isCmp = statsSubView === "compare";
+    $("statsTabSingle").classList.toggle("active", !isCmp);
+    $("statsTabCompare").classList.toggle("active", isCmp);
+    $("statsSinglePanel").style.display = isCmp ? "none" : "flex";
+    $("statsComparePanel").style.display = isCmp ? "flex" : "none";
+    if (!isCmp) return;
+
+    const cHist = (devices.charybdis && devices.charybdis.historyMap) || {};
+    const qHist = (devices.qwerty && devices.qwerty.historyMap) || {};
+    const cRows = targetModes.flatMap(id => cHist[id] || []);
+    const qRows = targetModes.flatMap(id => qHist[id] || []);
+    const cs = summarizeRows(cRows);
+    const qs = summarizeRows(qRows);
+
+    const fmtPct = (a, b) => {
+      if (!a || !b) return "—";
+      const pct = Math.round((a / b) * 100);
+      const col = pct >= 95 ? "var(--ok)" : pct >= 75 ? "var(--num)" : "var(--bad)";
+      return `<span style="color:${col};font-weight:700">${pct}%</span>`;
+    };
+    const fmtDiff = (a, b, unit = "", lowerBetter = false) => {
+      if (!cs.runs || !qs.runs) return "—";
+      const d = a - b;
+      const good = lowerBetter ? d <= 0 : d >= 0;
+      const col = d === 0 ? "var(--muted)" : good ? "var(--ok)" : "var(--bad)";
+      return `<span style="color:${col};font-weight:700">${d > 0 ? "+" : ""}${d}${unit}</span>`;
+    };
+
+    const card = (title, cVal, qVal, deltaHtml) => `
+      <div class="cmp-card">
+        <div class="cmp-title">${title}</div>
+        <div class="cmp-row"><span class="lbl">Charybdis</span><b style="color:var(--num)">${cVal}</b></div>
+        <div class="cmp-row"><span class="lbl">Standard QWERTY</span><b style="color:var(--extras)">${qVal}</b></div>
+        <div class="cmp-row"><span class="lbl">Delta / Ratio</span><span>${deltaHtml}</span></div>
+      </div>`;
+
+    $("compareKpis").innerHTML = [
+      card("Avg WPM", cs.runs ? cs.avgWpm : "—", qs.runs ? qs.avgWpm : "—", `${fmtPct(cs.avgWpm, qs.avgWpm)} ${fmtDiff(cs.avgWpm, qs.avgWpm)}`),
+      card("Max WPM (10c)", cs.runs ? cs.max10 : "—", qs.runs ? qs.max10 : "—", `${fmtPct(cs.max10, qs.max10)} ${fmtDiff(cs.max10, qs.max10)}`),
+      card("Avg Accuracy", cs.runs ? cs.avgAcc + "%" : "—", qs.runs ? qs.avgAcc + "%" : "—", fmtDiff(cs.avgAcc, qs.avgAcc, "%")),
+      card("Total Runs", cs.runs, qs.runs, fmtDiff(cs.runs, qs.runs))
+    ].join("");
+
+    // Paired horizontal bar chart
+    const barModes = MODES.filter(m => (cHist[m.id] || []).length || (qHist[m.id] || []).length);
+    const barWrap = $("compareBars");
+    if (!barModes.length) {
+      barWrap.innerHTML = `<span class="empty">Complete drills on Charybdis and Standard QWERTY to see comparisons.</span>`;
+    } else {
+      const maxBar = Math.max(
+        20,
+        ...barModes.flatMap(m => [summarizeRows(cHist[m.id] || []).avgWpm, summarizeRows(qHist[m.id] || []).avgWpm])
+      );
+      barWrap.innerHTML = barModes.map(m => {
+        const cm = summarizeRows(cHist[m.id] || []);
+        const qm = summarizeRows(qHist[m.id] || []);
+        const cw = Math.round((cm.avgWpm / maxBar) * 100);
+        const qw = Math.round((qm.avgWpm / maxBar) * 100);
+        return `
+          <div class="cmp-bar-item">
+            <span style="color:${m.color};font-weight:700">${m.label}</span>
+            <div>
+              <div class="bar-line"><div class="bar-track" style="flex:1"><div class="bar-fill" style="width:${cw}%;background:var(--num)"></div></div><span class="val">${cm.runs ? cm.avgWpm + " wpm" : "—"}</span></div>
+              <div class="bar-line"><div class="bar-track" style="flex:1"><div class="bar-fill" style="width:${qw}%;background:var(--extras)"></div></div><span class="val">${qm.runs ? qm.avgWpm + " wpm" : "—"}</span></div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    // Side-by-side table
+    const rowsHtml = MODES.map(m => {
+      const cm = summarizeRows(cHist[m.id] || []);
+      const qm = summarizeRows(qHist[m.id] || []);
+      const pct = fmtPct(cm.avgWpm, qm.avgWpm);
+      return `<tr>
+        <td style="color:${m.color};font-weight:700">${m.label}</td>
+        <td style="color:var(--num)">${cm.runs ? cm.avgWpm : "—"}</td>
+        <td>${cm.runs ? cm.max10 : "—"}</td>
+        <td>${cm.runs ? cm.avgAcc + "%" : "—"}</td>
+        <td style="color:var(--extras)">${qm.runs ? qm.avgWpm : "—"}</td>
+        <td>${qm.runs ? qm.max10 : "—"}</td>
+        <td>${qm.runs ? qm.avgAcc + "%" : "—"}</td>
+        <td>${pct}</td>
+      </tr>`;
+    }).join("");
+    $("compareTable").innerHTML = `<table class="history-table"><thead><tr><th>Category</th><th>Ch Avg</th><th>Ch 10c</th><th>Ch Acc</th><th>QW Avg</th><th>QW 10c</th><th>QW Acc</th><th>Ratio</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
   }
 
   function formatTime(ms) {
@@ -1788,6 +1985,9 @@
   };
   $("newDrill").onclick = startDrill;
   $("nextBtn").onclick = startDrill;
+  $("statsTabSingle").onclick = () => { statsSubView = "single"; renderGlobalStats(); };
+  $("statsTabCompare").onclick = () => { statsSubView = "compare"; renderGlobalStats(); };
+
   $("toggleStatsView").onclick = () => {
     showingStats = !showingStats;
     $("practiceView").classList.toggle("hidden", showingStats);
