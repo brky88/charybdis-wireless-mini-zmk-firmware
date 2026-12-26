@@ -343,7 +343,7 @@ parse_config:
     "&mm_pr_col": ". :"
     "&mm_qm_ex": "? !"
     "&mm_sqt_dqt": "' \""
-    "&mm_win_search": "WIN"
+    "&mm_win_search": {t: "WIN", s: "Alt+SRCH"}
 
     # --- Mod-Morph F-Keys (shift to activate) ---
     "&mm_f1": "1|F1"
