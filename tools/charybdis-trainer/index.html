@@ -444,7 +444,7 @@
 
   // Key IDs 0..40 match config/keymaps/qwerty.keymap
   const BASE_LABELS = [
-    "SRCH","Q","W","E","R","T",       "Y","U","I","O","P","GAME",
+    "WIN","Q","W","E","R","T",       "Y","U","I","O","P","GAME",
     "TAB","A","S","D","F","G",        "H","J","K","L",";","DEL",
     "CLIP","Z","X","C","V","B",       "N","M",",",".","?","/",
     "ESC","SYM","BS",                 "ENT","SPC"
@@ -794,9 +794,9 @@
     } else if (mode === "fkeys") {
       keySequence = shuffle(Object.keys(FKEY_POS)).slice(0, 12).map(fk => ({
         title: fk,
-        sub: "Hold BS thumb (NUM) + G (L-Shift) + key",
+        sub: "Hold BS thumb (NUM) + D (L-Shift) + key",
         keys: [FKEY_POS[fk]],
-        holds: [38, 17],
+        holds: [38, 15],
         layer: "NUM",
         match: e => e.key === fk
       }));
